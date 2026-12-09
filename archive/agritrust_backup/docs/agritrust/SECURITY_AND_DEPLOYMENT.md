@@ -1,0 +1,11 @@
+# Security and deployment checklist
+- Replace SECRET_KEY with a long random secret; keep `.env` out of source control.
+- Use PostgreSQL, TLS/HTTPS, managed secrets, automated backups and tested restore.
+- Restrict CORS to the actual frontend origin.
+- Apply Alembic migrations as a release step; avoid schema creation on app startup in production.
+- Put API behind a reverse proxy; add rate limiting, monitoring and audit logging.
+- Protect admin bootstrap; ideally remove/disable it after first administrator is created.
+- Restrict admin creation to trusted operators and use MFA in a later phase.
+- Validate uploaded documents in a separate future upload service (MIME sniffing, size limits, malware scanning, private object storage); Phase 1 does not accept uploads.
+- Obtain and verify authoritative data-sharing permissions before ingesting public registry data.
+- Product status is not a government certification and must not be represented as one.

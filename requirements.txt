@@ -1,0 +1,17 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic-settings>=2.4
+httpx>=0.27
+supabase>=2.5
+sentence-transformers>=3.0   # RAG embeddings (heavy; skip until you ingest books)
+pypdf>=4.0                   # only for scripts/ingest_rag.py with PDFs
+pytest>=8.0
+
+langgraph>=0.2
+python-dotenv>=1.0
+
+# Section 5: AgriTrust (inputs verification)
+SQLAlchemy>=2.0
+python-multipart>=0.0.9
+Pillow>=10.0,<13
+# optional OCR stack for package scans: pip install -r requirements-vision.txt (heavy: PyTorch)

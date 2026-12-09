@@ -1,0 +1,4 @@
+name,category,brand,manufacturer,registration_number,active_ingredients
+Example Pesticide Name,pesticide,ExampleBrand,Example Company Ltd,REG-000000,Example active ingredient 10% EC
+Example Fertilizer Name,fertilizer,ExampleBrand,Example Company Ltd,REG-000001,N 10 P 26 K 26
+Example Seed Variety,seed,ExampleBrand,Example Seed Company,REG-000002,

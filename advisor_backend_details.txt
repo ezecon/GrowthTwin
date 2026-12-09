@@ -1,0 +1,1323 @@
+﻿
+  app\services\channels.py:24:
+  app\services\channels.py:25:# 
+------------------------------------------------------------------ phone 
+numbers
+> app\services\channels.py:26:def normalize_phone(raw: str) -> str | None:
+  app\services\channels.py:27:    """'8801712345678' / '+8801712345678' / 
+'01712345678' -> '01712345678'; None if not a BD mobile."""
+  app\services\channels.py:28:    d = re.sub(r"\D", "", raw or "")
+  app\services\channels.py:29:    if d.startswith("880") and len(d) == 13:
+  app\services\channels.py:30:        d = "0" + d[3:]
+  app\services\channels.py:32:
+  app\services\channels.py:33:
+> app\services\channels.py:34:def to_wa(phone: str) -> str:
+  app\services\channels.py:35:    return "88" + phone
+  app\services\channels.py:36:
+  app\services\channels.py:37:
+  app\services\channels.py:38:# 
+------------------------------------------------------------------ WhatsApp 
+Cloud API
+> app\services\channels.py:39:def wa_configured() -> bool:
+  app\services\channels.py:40:    s = get_settings()
+  app\services\channels.py:41:    return bool(s.whatsapp_access_token and 
+s.whatsapp_phone_number_id)
+  app\services\channels.py:42:
+  app\services\channels.py:43:
+> app\services\channels.py:44:def verify_signature(body: bytes, header: str | 
+None) -> bool:
+  app\services\channels.py:45:    """X-Hub-Signature-256 = 'sha256=' + 
+HMAC_SHA256(app_secret, raw body). No secret -> only allowed outside prod."""
+  app\services\channels.py:46:    s = get_settings()
+  app\services\channels.py:47:    if not s.whatsapp_app_secret:
+  app\services\channels.py:48:        return s.app_env != "prod"
+  app\services\channels.py:53:
+  app\services\channels.py:54:
+> app\services\channels.py:55:def _url(path: str) -> str:
+  app\services\channels.py:56:    s = get_settings()
+  app\services\channels.py:57:    return 
+f"https://graph.facebook.com/{s.whatsapp_graph_version}/{path}"
+  app\services\channels.py:58:
+  app\services\channels.py:59:
+> app\services\channels.py:60:def _auth() -> dict:
+  app\services\channels.py:61:    return {"Authorization": f"Bearer 
+{get_settings().whatsapp_access_token}"}
+  app\services\channels.py:62:
+  app\services\channels.py:63:
+> app\services\channels.py:64:def split_text(text: str, limit: int = WA_MAX) 
+-> list[str]:
+  app\services\channels.py:65:    out, text = [], text.strip()
+  app\services\channels.py:66:    while len(text) > limit:
+  app\services\channels.py:67:        cut = text.rfind("\n", 0, limit)
+  app\services\channels.py:68:        cut = cut if cut > limit // 2 else limit
+  app\services\channels.py:72:
+  app\services\channels.py:73:
+> app\services\channels.py:74:async def _post_message(payload: dict) -> str:
+  app\services\channels.py:75:    s = get_settings()
+  app\services\channels.py:76:    if not wa_configured():
+  app\services\channels.py:77:        log.info("WhatsApp (simulated) -> %s", 
+str(payload)[:200])
+  app\services\channels.py:78:        return "simulated"
+  app\services\channels.py:89:
+  app\services\channels.py:90:
+> app\services\channels.py:91:async def wa_send_text(phone: str, text: str) -> 
+str:
+  app\services\channels.py:92:    status = "sent"
+  app\services\channels.py:93:    for part in split_text(text):
+  app\services\channels.py:94:        st = await _post_message({"to": 
+to_wa(phone), "type": "text", "text": {"body": part}})
+  app\services\channels.py:95:        status = st if st != "sent" else status
+  app\services\channels.py:99:
+  app\services\channels.py:100:
+> app\services\channels.py:101:def within_24h(last_inbound_at: str | None) -> 
+bool:
+  app\services\channels.py:102:    """Free-form messages are only allowed for 
+24h after the farmer last wrote to us."""
+  app\services\channels.py:103:    try:
+  app\services\channels.py:104:        t = 
+datetime.fromisoformat(last_inbound_at)
+  app\services\channels.py:105:    except (TypeError, ValueError):
+  app\services\channels.py:108:
+  app\services\channels.py:109:
+> app\services\channels.py:110:async def wa_send_alert(phone: str, text: str, 
+last_inbound_at: str | None) -> str:
+  app\services\channels.py:111:    """Business-initiated message: plain text 
+inside the 24h window, otherwise an approved template (if configured)."""
+  app\services\channels.py:112:    s = get_settings()
+  app\services\channels.py:113:    if within_24h(last_inbound_at) or not 
+wa_configured():
+  app\services\channels.py:114:        return await wa_send_text(phone, text)
+  app\services\channels.py:120:
+  app\services\channels.py:121:
+> app\services\channels.py:122:async def wa_download_media(media_id: str, 
+max_bytes: int = 2_000_000) -> bytes | None:
+  app\services\channels.py:123:    """Two steps: media id -> temporary URL -> 
+bytes. None when unavailable or too large."""
+  app\services\channels.py:124:    if not wa_configured():
+  app\services\channels.py:125:        return None
+  app\services\channels.py:126:    try:
+  app\services\channels.py:140:
+  app\services\channels.py:141:# 
+------------------------------------------------------------------ text 
+builders
+> app\services\channels.py:142:def fit_words(text: str, limit: int) -> str:
+  app\services\channels.py:143:    """Cut at a word boundary (never mid-word: 
+Bangla joined letters break easily)."""
+  app\services\channels.py:144:    text = " ".join(text.split())
+  app\services\channels.py:145:    if len(text) <= limit:
+  app\services\channels.py:146:        return text
+  app\services\channels.py:149:
+  app\services\channels.py:150:
+> app\services\channels.py:151:def _sources(rep: dict) -> list[str]:
+  app\services\channels.py:152:    seen, out = set(), []
+  app\services\channels.py:153:    for e in rep.get("evidence") or []:
+  app\services\channels.py:154:        name = e.get("source", "")
+  app\services\channels.py:155:        if name and not HASH_NAME.match(name) 
+and name not in seen:      # skip un-named books (hash file names)
+  app\services\channels.py:159:
+  app\services\channels.py:160:
+> app\services\channels.py:161:def profit_phrase(profit: float) -> str:
+  app\services\channels.py:162:    """'গড়ে লাভ ৫০০ টাকা' or 'গড়ে লোকসান ১৪৬ 
+টাকা' (never a confusing 'লাভ -১৪৬')."""
+  app\services\channels.py:163:    return f"গড়ে লাভ {bn_num(profit)} টাকা" if 
+profit >= 0 else f"গড়ে লোকসান {bn_num(-profit)} টাকা"
+  app\services\channels.py:164:
+  app\services\channels.py:165:
+> app\services\channels.py:166:def wa_advice(rep: dict) -> str:
+> app\services\channels.py:167:    """Full WhatsApp message for a finished 
+advisor report (Section 1)."""
+> app\services\channels.py:168:    lines = 
+[f"*{rep['summary']['headline_bn']}*", ""]
+  app\services\channels.py:169:    t = rep.get("target")
+  app\services\channels.py:170:    if t:
+  app\services\channels.py:171:        sc = t["scenarios"]
+  app\services\channels.py:172:        lines += [f"{t['name_bn']} — 
+{t['rating_bn']}",
+  app\services\channels.py:189:
+  app\services\channels.py:190:
+> app\services\channels.py:191:def sms_advice(rep: dict, limit: int | None = 
+None) -> str:
+  app\services\channels.py:192:    """Compact SMS: headline + one profit line 
++ top reason. Bangla is Unicode, so every character is expensive."""
+  app\services\channels.py:193:    limit = limit or 
+get_settings().sms_max_chars
+> app\services\channels.py:194:    parts = 
+[rep["summary"]["headline_bn"].rstrip("।") + "।"]
+  app\services\channels.py:195:    t = rep.get("target")
+  app\services\channels.py:196:    if t:
+  app\services\channels.py:197:        
+parts.append(profit_phrase(t["scenarios"]["base"]["profit"]) + "।")
+  app\services\channels.py:198:        if t.get("reasons_bn"):
+  app\services\channels.py:201:
+  app\services\channels.py:202:
+> app\services\channels.py:203:def question_text(q: dict, step: int | None = 
+None, total: int | None = None) -> str:
+  app\services\channels.py:204:    head = q["text_bn"] + (f" 
+({bn_num(step)}/{bn_num(total)})" if step and total and total > 1 else "")
+  app\services\channels.py:205:    opts = [f"{bn_num(i)}. {o['label_bn']}" for 
+i, o in enumerate(q["options"], 1)]
+  app\services\channels.py:206:    return head + "\n" + "\n".join(opts) + 
+"\n(নম্বর লিখে উত্তর দিন)"
+  app\services\channels.py:207:
+  app\services\channels.py:208:
+> app\services\channels.py:209:def sms_question(q: dict) -> str:
+  app\services\channels.py:210:    """SMS version: options on one line. NOT 
+trimmed - cutting would silently drop options the farmer must choose from."""
+  app\services\channels.py:211:    opts = " 
+".join(f"{bn_num(i)}={o['label_bn']}" for i, o in enumerate(q["options"], 1))
+  app\services\channels.py:212:    return f"{q['text_bn']} {opts}"
+  app\services\chat_flow.py:34:
+  app\services\chat_flow.py:35:
+> app\services\chat_flow.py:36:def _now() -> str:
+  app\services\chat_flow.py:37:    return 
+datetime.now(timezone.utc).isoformat()
+  app\services\chat_flow.py:38:
+  app\services\chat_flow.py:39:
+> app\services\chat_flow.py:40:def _norm(text: str) -> str:
+  app\services\chat_flow.py:41:    return " ".join((text or 
+"").translate(BN2EN).strip().lower().split())
+  app\services\chat_flow.py:42:
+  app\services\chat_flow.py:43:
+> app\services\chat_flow.py:44:def rate_ok(phone: str) -> bool:
+  app\services\chat_flow.py:45:    """Max N messages per hour per phone (every 
+advisor call may cost an LLM request)."""
+  app\services\chat_flow.py:46:    q, now, cap = _hits[phone], time.time(), 
+get_settings().channel_msgs_per_hour
+  app\services\chat_flow.py:47:    while q and q[0] < now - 3600:
+  app\services\chat_flow.py:48:        q.popleft()
+  app\services\chat_flow.py:53:
+  app\services\chat_flow.py:54:
+> app\services\chat_flow.py:55:def new_rec(phone: str) -> dict:
+  app\services\chat_flow.py:56:    return {"phone": phone, "user_id": None, 
+"session_id": None, "queue": [], "answers": {},
+  app\services\chat_flow.py:57:            "last_inbound_at": None, "seen": 
+[], "alerts": True}
+  app\services\chat_flow.py:58:
+  app\services\chat_flow.py:59:
+> app\services\chat_flow.py:60:def help_text(channel: str, linked: bool) -> 
+str:
+  app\services\chat_flow.py:61:    if channel == "sms":
+  app\services\chat_flow.py:62:        return "GrowthTwin: আপনার জমির পরিমাণ, 
+আগের ফসল ও কোন ফসল চাষ করতে চান তা লিখে পাঠান। নতুন করে শুরু: শুরু"
+  app\services\chat_flow.py:63:    lines = ["GrowthTwin-এ স্বাগতম।", "",
+  app\services\chat_flow.py:64:             "১) চাষের পরামর্শ: আপনার জমি ও 
+ফসলের কথা লিখুন। যেমন: \"আমার ৩০ শতাংশ জমি, গত বছর ধান করেছি, এবার ভুট্টা চাষ 
+করতে চাই\"",
+  app\services\chat_flow.py:69:
+  app\services\chat_flow.py:70:
+> app\services\chat_flow.py:71:async def _plot_twin_reply(rec: dict, text: 
+str) -> list[str] | None:
+  app\services\chat_flow.py:72:    """WhatsApp-only, account-linked Plot Twin 
+query path; never exposes another farmer's plots."""
+  app\services\chat_flow.py:73:    if not rec.get("user_id"):
+  app\services\chat_flow.py:74:        return None
+  app\services\chat_flow.py:75:    t = _norm(text)
+  app\services\chat_flow.py:97:    if not plots:
+  app\services\chat_flow.py:98:        return ["প্লটটি খুঁজে পাওয়া যায়নি। আবার 
+প্লটের নাম বা রিপোর্ট লিখুন।"]
+> app\services\chat_flow.py:99:    from . import twin_summary
+  app\services\chat_flow.py:100:    out = []
+  app\services\chat_flow.py:101:    for p in plots[:1]:
+  app\services\chat_flow.py:102:        te._migrate(p)
+  app\services\chat_flow.py:103:        v = te.snapshot(p)
+> app\services\chat_flow.py:104:        report, _source = await 
+twin_summary.summarize(v)
+> app\services\chat_flow.py:105:        out.append(report)
+  app\services\chat_flow.py:106:    out.append("\nআর কী জানতে চান? সেচ, মাটির 
+অবস্থা, গাছের স্বাস্থ্য বা প্লটের রিপোর্ট লিখুন।")
+  app\services\chat_flow.py:107:    return out
+  app\services\chat_flow.py:108:
+  app\services\chat_flow.py:109:
+> app\services\chat_flow.py:110:def parse_choice(text: str, q: dict):
+  app\services\chat_flow.py:111:    """Map a reply to the option value: number 
+(১ or 1) or the option's name. None when unclear."""
+  app\services\chat_flow.py:112:    t = _norm(text)
+  app\services\chat_flow.py:113:    opts = q["options"]
+  app\services\chat_flow.py:114:    if t.isdigit() and 1 <= int(t) <= 
+len(opts):
+  app\services\chat_flow.py:118:
+  app\services\chat_flow.py:119:
+> app\services\chat_flow.py:120:def _ask(q: dict, channel: str, step: int, 
+total: int) -> str:
+  app\services\chat_flow.py:121:    return channels.sms_question(q) if channel 
+== "sms" else channels.question_text(q, step, total)
+  app\services\chat_flow.py:122:
+  app\services\chat_flow.py:123:
+> app\services\chat_flow.py:124:async def _advise(rec: dict, channel: str, 
+prompt: str | None, answers: dict | None) -> list[str]:
+  app\services\chat_flow.py:125:    store = get_store()
+  app\services\chat_flow.py:126:    owner = rec.get("user_id") or 
+f"ch:{rec['phone']}"
+  app\services\chat_flow.py:127:    sid = rec.get("session_id")
+  app\services\chat_flow.py:128:    state = await store.get_session(sid) if 
+sid else None
+  app\services\chat_flow.py:140:
+  app\services\chat_flow.py:141:
+> app\services\chat_flow.py:142:async def _answer(rec: dict, channel: str, 
+text: str) -> list[str]:
+  app\services\chat_flow.py:143:    q = rec["queue"][0]
+  app\services\chat_flow.py:144:    value = parse_choice(text, q)
+  app\services\chat_flow.py:145:    if value is None:
+  app\services\chat_flow.py:146:        return ["বুঝতে পারিনি। নম্বর লিখে 
+উত্তর দিন, অথবা নতুন করে শুরু করতে *শুরু* লিখুন।", _ask(q, channel, 1, 
+len(rec["queue"]))]
+  app\services\chat_flow.py:152:
+  app\services\chat_flow.py:153:
+> app\services\chat_flow.py:154:async def handle_text(rec: dict, channel: str, 
+text: str) -> list[str]:
+  app\services\chat_flow.py:155:    t = _norm(text)
+  app\services\chat_flow.py:156:    store = get_channel_store()
+  app\services\chat_flow.py:157:    m = LINK_RE.match(t)
+  app\services\chat_flow.py:158:    if m:
+  app\services\chat_flow.py:186:
+  app\services\chat_flow.py:187:
+> app\services\chat_flow.py:188:async def handle_image(rec: dict, channel: 
+str, image: bytes | None, caption: str) -> list[str]:
+  app\services\chat_flow.py:189:    if channel != "whatsapp":
+  app\services\chat_flow.py:190:        return ["ছবি শুধু WhatsApp-এ দেখা 
+যায়।"]
+  app\services\chat_flow.py:191:    if not rec.get("user_id"):
+  app\services\chat_flow.py:192:        return ["ছবি দিয়ে রোগ দেখতে হলে আগে 
+অ্যাপে লগইন করে \"WhatsApp সংযুক্ত করুন\" থেকে কোড নিন, তারপর এখানে লিখুন: 
+LINK কোড"]
+  app\services\chat_flow.py:212:
+  app\services\chat_flow.py:213:
+> app\services\chat_flow.py:214:async def process_inbound(msg: dict) -> 
+list[str]:
+  app\services\chat_flow.py:215:    """msg = {phone, channel: whatsapp|sms, 
+type: text|image, text, caption, media_id, id}. Never raises."""
+  app\services\chat_flow.py:216:    store = get_channel_store()
+  app\services\chat_flow.py:217:    channel, phone = msg["channel"], 
+msg["phone"]
+  app\services\chat_flow.py:218:    try:
+  app\services\chat_flow.py:242:
+  app\services\chat_flow.py:243:
+> app\services\chat_flow.py:244:async def push_alerts(s: dict, events: list) 
+-> list[dict]:
+  app\services\chat_flow.py:245:    """Section 2 alerts -> the plot owner's 
+linked WhatsApp (same levels/limit as the existing SMS). Never raises.
+  app\services\chat_flow.py:246:    Returns event rows (kind 'whatsapp') to be 
+saved next to the alerts."""
+  app\services\chat_flow.py:247:    try:
+  app\services\chat_flow.py:248:        rec = await 
+get_channel_store().get_link_by_user(s["user_id"])
+  app\services\compare.py:9:
+  app\services\compare.py:10:
+> app\services\compare.py:11:def _verdict(cur: dict, new: dict) -> str:
+  app\services\compare.py:12:    cs, ns = cur["scenarios"], new["scenarios"]
+  app\services\compare.py:13:    if cur["status"] == "blocked":
+  app\services\compare.py:14:        return "current_not_feasible"
+  app\services\compare.py:15:    if cur["rating"] == "no" and new["rating"] == 
+"no":
+  app\services\compare.py:27:
+  app\services\compare.py:28:
+> app\services\compare.py:29:def _text(v: str, cur: dict, new: dict, d: dict) 
+-> str:
+  app\services\compare.py:30:    c, n = cur["name_bn"], new["name_bn"]
+  app\services\compare.py:31:    if v == "current_not_feasible":
+  app\services\compare.py:32:        why = "; ".join(cur["reasons_bn"][:2])
+  app\services\compare.py:33:        return f"{c} এই অবস্থায় আবার চাষ করা 
+সম্ভব নয় ({why})।"
+  app\services\compare.py:44:
+  app\services\compare.py:45:
+> app\services\compare.py:46:def compare(slots: dict, dec: dict, confidence: 
+float, cfg: Settings) -> dict | None:
+  app\services\compare.py:47:    last = slots["last_crop"]["value"]
+  app\services\compare.py:48:    new = dec["target"] or dec["best"]
+  app\services\compare.py:49:    if last in (None, "none") or new is None:
+  app\services\compare.py:50:        return None
+  app\services\crop_stages.py:17:
+  app\services\crop_stages.py:18:
+> app\services\crop_stages.py:19:def _S(rows):
+  app\services\crop_stages.py:20:    return tuple(Stage(*r) for r in rows)
+  app\services\crop_stages.py:21:
+  app\services\crop_stages.py:22:
+  app\services\crop_stages.py:23:TEMPLATES = {
+  app\services\crop_stages.py:97:
+  app\services\crop_stages.py:98:
+> app\services\crop_stages.py:99:def season_of(month: int) -> str:
+  app\services\crop_stages.py:100:    return "rabi" if month in (11, 12, 1, 2) 
+else "kharif1" if month in (3, 4, 5, 6) else "kharif2"
+  app\services\crop_stages.py:101:
+  app\services\crop_stages.py:102:
+> app\services\crop_stages.py:103:def template_of(crop_id: str) -> str:
+  app\services\crop_stages.py:104:    return CROP_TEMPLATE.get(crop_id, 
+"cereal")
+  app\services\crop_stages.py:105:
+  app\services\crop_stages.py:106:
+> app\services\crop_stages.py:107:def stages(crop_id: str):
+  app\services\crop_stages.py:108:    return TEMPLATES[template_of(crop_id)]
+  app\services\crop_stages.py:109:
+  app\services\crop_stages.py:110:
+> app\services\crop_stages.py:111:def stage_at(crop_id: str, day: int, 
+duration: int):
+  app\services\crop_stages.py:112:    st = stages(crop_id)
+  app\services\crop_stages.py:113:    frac = day / duration
+  app\services\crop_stages.py:114:    for i, s in enumerate(st):
+  app\services\crop_stages.py:115:        if frac <= s.end:
+  app\services\crop_stages.py:118:
+  app\services\crop_stages.py:119:
+> app\services\crop_stages.py:120:def profile(crop_id: str, water_need: str) 
+-> dict:
+  app\services\crop_stages.py:121:    """Soil-water thresholds in % of 
+plant-available water (100 = field capacity; >100 = saturated/ponded)."""
+  app\services\crop_stages.py:122:    if template_of(crop_id) == "rice":
+  app\services\crop_stages.py:123:        stress, wilt, trigger, target = 
+95.0, 40.0, 110.0, 130.0
+  app\services\crop_stages.py:124:    else:
+  app\services\decision.py:7:
+  app\services\decision.py:8:
+> app\services\decision.py:9:def build_ctx(slots: dict) -> dict:
+  app\services\decision.py:10:    v = lambda k: slots[k]["value"]
+  app\services\decision.py:11:    return {
+  app\services\decision.py:12:        "season": v("season"), "soil": 
+v("soil_type"), "ph": float(v("ph")), "irrigation": v("irrigation"),
+  app\services\decision.py:13:        "last_crop": v("last_crop"), 
+"years_same": int(v("years_same")),
+  app\services\decision.py:16:
+  app\services\decision.py:17:
+> app\services\decision.py:18:def rate(status: str, econ: dict, confidence: 
+float, cfg: Settings) -> str:
+  app\services\decision.py:19:    if status == "blocked" or 
+econ["base"]["profit"] <= 0:
+  app\services\decision.py:20:        return "no"
+  app\services\decision.py:21:    cost = econ["cost"] or 1
+  app\services\decision.py:22:    healthy = (
+  app\services\decision.py:30:
+  app\services\decision.py:31:
+> app\services\decision.py:32:def assess(crop, ctx: dict, land: float, 
+confidence: float, cfg: Settings) -> dict:
+  app\services\decision.py:33:    r = rules.evaluate(crop, ctx)
+  app\services\decision.py:34:    econ = economics.scenarios(crop, land, 
+r["penalty_pct"])
+  app\services\decision.py:35:    rating = rate(r["status"], econ, confidence, 
+cfg)
+  app\services\decision.py:36:    score = cfg.w_base * econ["base"]["profit"] 
++ cfg.w_worst * econ["bad"]["profit"]
+  app\services\decision.py:42:
+  app\services\decision.py:43:
+> app\services\decision.py:44:def resolve_target(target: str, season: str) -> 
+str:
+  app\services\decision.py:45:    """Generic 'rice' -> the rice that fits the 
+season."""
+  app\services\decision.py:46:    if target == "rice":
+  app\services\decision.py:47:        return {"rabi": "boro", "kharif1": 
+"aus", "kharif2": "aman"}[season]
+  app\services\decision.py:48:    return target
+  app\services\decision.py:49:
+  app\services\decision.py:50:
+> app\services\decision.py:51:def decide(slots: dict, confidence: float, cfg: 
+Settings) -> dict:
+  app\services\decision.py:52:    ctx = build_ctx(slots)
+  app\services\decision.py:53:    land = float(slots["land_decimal"]["value"])
+  app\services\decision.py:54:    target_id = 
+resolve_target(slots["target_crop"]["value"], ctx["season"])
+  app\services\decision.py:55:    cs = crops()
+  app\services\disease_models.py:23:
+  app\services\disease_models.py:24:
+> app\services\disease_models.py:25:def register(crop_id: str, fn: 
+Callable[[bytes], tuple]) -> None:
+  app\services\disease_models.py:26:    _REGISTRY[crop_id] = fn
+  app\services\disease_models.py:27:
+  app\services\disease_models.py:28:
+> app\services\disease_models.py:29:def unregister(crop_id: str) -> None:
+  app\services\disease_models.py:30:    _REGISTRY.pop(crop_id, None)
+  app\services\disease_models.py:31:
+  app\services\disease_models.py:32:
+> app\services\disease_models.py:33:def looks_like_image(b: bytes) -> bool:
+  app\services\disease_models.py:34:    return (
+  app\services\disease_models.py:35:        b[:3] == b"\\xff\\xd8\\xff"
+  app\services\disease_models.py:36:        or b[:8] == 
+b"\\x89PNG\\r\\n\\x1a\\n"
+  app\services\disease_models.py:37:        or (b[:4] == b"RIFF" and b[8:12] 
+== b"WEBP")
+  app\services\disease_models.py:39:
+  app\services\disease_models.py:40:
+> app\services\disease_models.py:41:def _load_onnx(crop_id: str, folder: Path):
+  app\services\disease_models.py:42:    import io
+  app\services\disease_models.py:43:    import numpy as np
+  app\services\disease_models.py:44:    import onnxruntime as ort
+  app\services\disease_models.py:45:    from PIL import Image
+  app\services\disease_models.py:56:    std = np.array([0.229, 0.224, 0.225], 
+dtype="float32")
+  app\services\disease_models.py:57:
+> app\services\disease_models.py:58:    def fn(image: bytes):
+  app\services\disease_models.py:59:        img = 
+Image.open(io.BytesIO(image)).convert("RGB").resize((size, size))
+  app\services\disease_models.py:60:        x = ((np.asarray(img, 
+dtype="float32") / 255.0 - mean) / std)
+  app\services\disease_models.py:61:        x = x.transpose(2, 0, 1)[None]
+  app\services\disease_models.py:62:        logits = sess.run(None, {inp: 
+x})[0][0]
+  app\services\disease_models.py:70:
+  app\services\disease_models.py:71:
+> app\services\disease_models.py:72:def _load_pth(crop_id: str, folder: Path):
+  app\services\disease_models.py:73:    """Load a checkpoint saved by the 
+supplied torchvision ViT-B/16 training code."""
+  app\services\disease_models.py:74:    import io
+  app\services\disease_models.py:75:    import torch
+  app\services\disease_models.py:76:    from PIL import Image
+  app\services\disease_models.py:117:    healthy_label = 
+str(meta.get("healthy_label", "healthy")).strip().lower()
+  app\services\disease_models.py:118:
+> app\services\disease_models.py:119:    def fn(image: bytes):
+  app\services\disease_models.py:120:        img = 
+Image.open(io.BytesIO(image)).convert("RGB")
+  app\services\disease_models.py:121:        x = transform(img).unsqueeze(0)
+  app\services\disease_models.py:122:        with torch.inference_mode():
+  app\services\disease_models.py:123:            logits = model(x)
+  app\services\disease_models.py:134:
+  app\services\disease_models.py:135:
+> app\services\disease_models.py:136:def load_models() -> list[str]:
+  app\services\disease_models.py:137:    """Scan app/models/<crop_id> once; a 
+broken model only skips its crop."""
+  app\services\disease_models.py:138:    global _LOADED
+  app\services\disease_models.py:139:    if _LOADED:
+  app\services\disease_models.py:140:        return list(_REGISTRY)
+  app\services\disease_models.py:164:
+  app\services\disease_models.py:165:
+> app\services\disease_models.py:166:def available(crop_id: str) -> bool:
+  app\services\disease_models.py:167:    load_models()
+  app\services\disease_models.py:168:    return crop_id in _REGISTRY
+  app\services\disease_models.py:169:
+  app\services\disease_models.py:170:
+> app\services\disease_models.py:171:def predict(crop_id: str, image: bytes) 
+-> dict:
+  app\services\disease_models.py:172:    load_models()
+  app\services\disease_models.py:173:    fn = _REGISTRY.get(crop_id)
+  app\services\disease_models.py:174:    if fn is None:
+  app\services\disease_models.py:175:        return {"status": "no_model"}
+  app\services\economics.py:3:
+  app\services\economics.py:4:
+> app\services\economics.py:5:def scenarios(crop: Crop, land_decimal: float, 
+penalty_pct: float) -> dict:
+  app\services\economics.py:6:    factor = 1 - penalty_pct / 100
+  app\services\economics.py:7:    cost = crop.cost * land_decimal
+  app\services\economics.py:8:    out = {"cost": round(cost)}
+  app\services\economics.py:9:    for i, name in enumerate(("bad", "base", 
+"good")):
+  app\services\extractor.py:30:
+  app\services\extractor.py:31:
+> app\services\extractor.py:32:def regex_extract(prompt: str) -> dict:
+  app\services\extractor.py:33:    t = normalize(prompt)
+  app\services\extractor.py:34:    low = t.lower()
+  app\services\extractor.py:35:    out: dict = {}
+  app\services\extractor.py:36:
+  app\services\extractor.py:87:
+  app\services\extractor.py:88:
+> app\services\extractor.py:89:async def llm_extract(prompt: str) -> dict:
+  app\services\extractor.py:90:    text = await llm.chat([{"role": "system", 
+"content": _SYSTEM}, {"role": "user", "content": prompt}],
+  app\services\extractor.py:91:                          max_tokens=300, 
+temperature=0.0)
+  app\services\extractor.py:92:    if not text:
+  app\services\extractor.py:93:        return {}
+  app\services\extractor.py:108:
+  app\services\extractor.py:109:
+> app\services\extractor.py:110:async def extract(prompt: str) -> dict:
+  app\services\extractor.py:111:    """Returns {slot: clean_value}; invalid 
+values are dropped."""
+  app\services\extractor.py:112:    raw = regex_extract(prompt)
+  app\services\extractor.py:113:    if llm.available():
+  app\services\extractor.py:114:        raw.update(await llm_extract(prompt))
+  app\services\lexicon.py:21:
+  app\services\lexicon.py:22:
+> app\services\lexicon.py:23:def normalize(text: str) -> str:
+  app\services\lexicon.py:24:    t = text.translate(BN_DIGITS)
+  app\services\lexicon.py:25:    pat = "(" + "|".join(WORD_NUM) + 
+r")\s+(?=বিঘা|শতাংশ|শতক|একর|বছর)"
+  app\services\lexicon.py:26:    return re.sub(pat, lambda m: 
+str(WORD_NUM[m.group(1)]) + " ", t)
+  app\services\lexicon.py:27:
+  app\services\lexicon.py:28:
+> app\services\lexicon.py:29:def to_ascii_digits(text: str) -> str:
+  app\services\lexicon.py:30:    return text.translate(BN_DIGITS)
+  app\services\lexicon.py:31:
+  app\services\lexicon.py:32:
+> app\services\lexicon.py:33:def find_crops(text: str) -> list[str]:
+  app\services\lexicon.py:34:    """Crop ids mentioned in text, in order of 
+appearance (longest alias wins)."""
+  app\services\lexicon.py:35:    t = text.lower()
+  app\services\lexicon.py:36:    hits: list[tuple[int, str]] = []
+  app\services\lexicon.py:37:    for alias, cid in _FLAT:
+  app\services\lexicon.py:51:
+  app\services\lexicon.py:52:
+> app\services\lexicon.py:53:def bn_num(n: float, decimals: int = 0) -> str:
+  app\services\lexicon.py:54:    s = f"{n:,.{decimals}f}"
+  app\services\lexicon.py:55:    return 
+s.translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+  app\services\llm.py:9:
+  app\services\llm.py:10:
+> app\services\llm.py:11:def available() -> bool:
+  app\services\llm.py:12:    return bool(get_settings().xai_api_key)
+  app\services\llm.py:13:
+  app\services\llm.py:14:
+> app\services\llm.py:15:async def chat(messages: list[dict], max_tokens: int 
+= 900, temperature: float = 0.2) -> str | None:
+  app\services\llm.py:16:    s = get_settings()
+  app\services\llm.py:17:    if not s.xai_api_key:
+  app\services\llm.py:18:        return None
+  app\services\llm.py:19:    try:
+  app\services\notify.py:12:
+  app\services\notify.py:13:
+> app\services\notify.py:14:def valid_phone(p: str) -> bool:
+  app\services\notify.py:15:    return bool(PHONE_RE.fullmatch(p or ""))
+  app\services\notify.py:16:
+  app\services\notify.py:17:
+> app\services\notify.py:18:def mask(phone: str) -> str:
+  app\services\notify.py:19:    return (phone[:4] + "****" + phone[-2:]) if 
+phone else ""
+  app\services\notify.py:20:
+  app\services\notify.py:21:
+> app\services\notify.py:22:def _to_e164(phone: str) -> str:
+  app\services\notify.py:23:    """Convert supported Bangladeshi phone formats 
+to E.164."""
+  app\services\notify.py:24:    digits = re.sub(r"\D", "", phone or "")
+  app\services\notify.py:25:
+  app\services\notify.py:26:    if len(digits) == 11 and 
+digits.startswith("01"):
+  app\services\notify.py:33:
+  app\services\notify.py:34:
+> app\services\notify.py:35:async def send_sms(phone: str, text: str) -> str:
+  app\services\notify.py:36:    """Returns 'accepted' | 'sent' | 'failed' | 
+'simulated'. Never raises."""
+  app\services\notify.py:37:    s = get_settings()
+  app\services\notify.py:38:
+  app\services\notify.py:39:    if not valid_phone(phone):
+  app\services\pipeline.py:7:from ..core.config import get_settings
+  app\services\pipeline.py:8:from ..core.store import get_store
+> app\services\pipeline.py:9:from . import compare, decision, llm, 
+prompt_builder, rag, report, slot_manager, validator
+  app\services\pipeline.py:10:from .extractor import extract
+  app\services\pipeline.py:11:
+> app\services\pipeline.py:12:DATA_VERSION = "v2"  # bump when CSV data/rules 
+change, invalidates report cache
+  app\services\pipeline.py:13:
+  app\services\pipeline.py:14:
+> app\services\pipeline.py:15:def new_state(owner: str) -> dict:
+  app\services\pipeline.py:16:    return {"owner": owner, "slots": {}, 
+"asked": [], "round": 0, "status": "collecting",
+> app\services\pipeline.py:17:            "report": None, "review_status": 
+"none", "review_note": None,
+  app\services\pipeline.py:18:            "created_at": 
+datetime.now(timezone.utc).isoformat()}
+  app\services\pipeline.py:19:
+  app\services\pipeline.py:20:
+> app\services\pipeline.py:21:def _cache_key(slots: dict) -> str:
+  app\services\pipeline.py:22:    payload = json.dumps({k: [v["value"], 
+v["source"]] for k, v in sorted(slots.items())}, ensure_ascii=False)
+  app\services\pipeline.py:23:    return 
+hashlib.sha256(f"{DATA_VERSION}|{payload}".encode()).hexdigest()
+  app\services\pipeline.py:24:
+  app\services\pipeline.py:25:
+> app\services\pipeline.py:26:async def _build_report(slots: dict) -> dict:
+  app\services\pipeline.py:27:    cfg = get_settings()
+  app\services\pipeline.py:28:    conf = slot_manager.confidence(slots)
+  app\services\pipeline.py:29:    dec = decision.decide(slots, conf, cfg)
+  app\services\pipeline.py:30:
+  app\services\pipeline.py:36:
+  app\services\pipeline.py:37:    cmp = compare.compare(slots, dec, conf, cfg)
+> app\services\pipeline.py:38:    facts = report.facts(slots, dec, evidence, 
+cmp)
+  app\services\pipeline.py:39:    narrative, source = None, "template"
+  app\services\pipeline.py:40:    if llm.available():
+  app\services\pipeline.py:41:        text = await 
+llm.chat(prompt_builder.build_messages(facts))
+  app\services\pipeline.py:42:        ok, _why = validator.validate(text or 
+"", facts, dec["best"]["name_bn"] if dec["best"] else None)
+  app\services\pipeline.py:44:            narrative, source = text, "llm"
+  app\services\pipeline.py:45:    if narrative is None:
+> app\services\pipeline.py:46:        narrative = 
+report.template_narrative(slots, dec, evidence, cmp)
+  app\services\pipeline.py:47:
+  app\services\pipeline.py:48:    return {
+> app\services\pipeline.py:49:        "summary": {"headline_bn": 
+report.headline(dec), "rating": (dec["target"] or dec["best"] or 
+{}).get("rating", "no"),
+  app\services\pipeline.py:50:                    "confidence": conf, 
+"review_recommended": dec["review_recommended"]},
+> app\services\pipeline.py:51:        "inputs": report.inputs_view(slots),
+  app\services\pipeline.py:52:        "target": dec["target"], "alternatives": 
+dec["alternatives"], "comparison": cmp, "evidence": evidence,
+  app\services\pipeline.py:53:        "narrative_bn": narrative, 
+"narrative_source": source,
+  app\services\pipeline.py:54:    }
+  app\services\pipeline.py:55:
+  app\services\pipeline.py:56:
+> app\services\pipeline.py:57:async def analyze(session_id: str | None, 
+prompt: str | None, answers: dict | None,
+  app\services\pipeline.py:58:                  sensors: dict | None, owner: 
+str, state: dict | None) -> tuple[str, dict, dict | None, list | None]:
+> app\services\pipeline.py:59:    """Returns (session_id, state, report|None, 
+questions|None)."""
+  app\services\pipeline.py:60:    cfg, store = get_settings(), get_store()
+  app\services\pipeline.py:61:    sid = session_id or uuid.uuid4().hex
+  app\services\pipeline.py:62:    state = state or new_state(owner)
+  app\services\pipeline.py:63:
+  app\services\pipeline.py:64:    if state["status"] == "done" and not (prompt 
+or answers or sensors):
+> app\services\pipeline.py:65:        return sid, state, state["report"], None
+  app\services\pipeline.py:66:
+  app\services\pipeline.py:67:    if prompt:  # a fresh prompt always starts a 
+fresh analysis
+  app\services\pipeline.py:68:        state = new_state(owner)
+  app\services\pipeline.py:69:        for k, v in (await 
+extract(prompt)).items():
+  app\services\pipeline.py:89:    key = _cache_key(final)
+  app\services\pipeline.py:90:    cached = await store.get_cached(key)
+> app\services\pipeline.py:91:    rep = cached or await _build_report(final)
+  app\services\pipeline.py:92:    if not cached:
+  app\services\pipeline.py:93:        await store.put_cached(key, rep)
+  app\services\pipeline.py:94:    rep = {**rep, "cached": bool(cached)}
+> app\services\pipeline.py:95:    state.update(slots=final, status="done", 
+report=rep)
+  app\services\pipeline.py:96:    return sid, state, rep, None
+  app\services\prompt_builder.py:11:
+  app\services\prompt_builder.py:12:
+> app\services\prompt_builder.py:13:def build_messages(facts: dict) -> 
+list[dict]:
+  app\services\prompt_builder.py:14:    return [
+  app\services\prompt_builder.py:15:        {"role": "system", "content": 
+SYSTEM_BN},
+  app\services\prompt_builder.py:16:        {"role": "user", "content": 
+"facts:\n" + json.dumps(facts, ensure_ascii=False, indent=1)},
+  app\services\prompt_builder.py:17:    ]
+  app\services\rag.py:11:
+  app\services\rag.py:12:@lru_cache
+> app\services\rag.py:13:def _embedder():
+  app\services\rag.py:14:    from sentence_transformers import 
+SentenceTransformer
+  app\services\rag.py:15:
+  app\services\rag.py:16:    return 
+SentenceTransformer(get_settings().embed_model)
+  app\services\rag.py:17:
+  app\services\rag.py:18:
+> app\services\rag.py:19:def embed_query(text: str) -> list[float]:
+  app\services\rag.py:20:    return _embedder().encode("query: " + text, 
+normalize_embeddings=True).tolist()
+  app\services\rag.py:21:
+  app\services\rag.py:22:
+> app\services\rag.py:23:async def retrieve(query: str, crop_id: str | None = 
+None, k: int = 3) -> list[dict]:
+  app\services\rag.py:24:    client = get_supabase()
+  app\services\rag.py:25:    if client is None:
+  app\services\rag.py:26:        return []
+  app\services\rag.py:27:    try:
+  app\services\report.py:7:
+  app\services\report.py:8:
+> app\services\report.py:9:def display_value(slot: str, v) -> str:
+  app\services\report.py:10:    if v is None:
+  app\services\report.py:11:        return "অজানা"
+  app\services\report.py:12:    if slot in ("target_crop", "last_crop"):
+  app\services\report.py:13:        return "যেকোনো (পরামর্শ চান)" if v == 
+"any" else name_bn(v)
+  app\services\report.py:27:
+  app\services\report.py:28:
+> app\services\report.py:29:def inputs_view(slots: dict) -> dict:
+  app\services\report.py:30:    return {k: {"label_bn": SLOT_LABEL_BN[k], 
+"value": s["value"], "display_bn": display_value(k, s["value"]),
+  app\services\report.py:31:                "source": s["source"]} for k, s in 
+slots.items() if k in SLOT_LABEL_BN}
+  app\services\report.py:32:
+  app\services\report.py:33:
+> app\services\report.py:34:def headline(decision: dict) -> str:
+  app\services\report.py:35:    t, best = decision["target"], decision["best"]
+  app\services\report.py:36:    if t is None:
+  app\services\report.py:37:        return f"আপনার জমির জন্য সবচেয়ে উপযুক্ত 
+ফসল: {best['name_bn']}" if best else "এই অবস্থায় কোনো ফসলের নিরাপদ সুপারিশ 
+নেই"
+  app\services\report.py:38:    if t["rating"] == "go":
+  app\services\report.py:44:
+  app\services\report.py:45:
+> app\services\report.py:46:def facts(slots: dict, decision: dict, evidence: 
+list[dict], cmp: dict | None = None) -> dict:
+  app\services\report.py:47:    return {
+  app\services\report.py:48:        "inputs": {k: {"value": v["display_bn"], 
+"source": v["source"]} for k, v in inputs_view(slots).items()},
+  app\services\report.py:49:        "confidence": decision["confidence"],
+  app\services\report.py:50:        "target": decision["target"],
+  app\services\report.py:55:
+  app\services\report.py:56:
+> app\services\report.py:57:def _scen_line(a: dict) -> str:
+  app\services\report.py:58:    s = a["scenarios"]
+  app\services\report.py:59:    return (f"ভালো পরিস্থিতিতে 
+{bn_num(s['good']['profit'])} টাকা, গড়ে {bn_num(s['base']['profit'])} টাকা, "
+  app\services\report.py:60:            f"খারাপ পরিস্থিতিতে 
+{bn_num(s['bad']['profit'])} টাকা (খরচ {bn_num(s['cost'])} টাকা)")
+  app\services\report.py:61:
+  app\services\report.py:62:
+> app\services\report.py:63:def template_narrative(slots: dict, decision: 
+dict, evidence: list[dict], cmp: dict | None = None) -> str:
+  app\services\report.py:64:    lines = [f"**{headline(decision)}**", ""]
+  app\services\report.py:65:    t = decision["target"]
+  app\services\report.py:66:    if t:
+  app\services\report.py:67:        lines += [f"**{t['name_bn']} — 
+{t['rating_bn']}**", f"সম্ভাব্য লাভ/লোকসান: {_scen_line(t)}।"]
+  app\services\rules.py:3:
+  app\services\rules.py:4:
+> app\services\rules.py:5:def evaluate(crop: Crop, ctx: dict) -> dict:
+  app\services\rules.py:6:    """ctx: season, soil, ph, irrigation, last_crop, 
+years_same, assumed(set of slot names).
+  app\services\rules.py:7:    Facts the farmer did not give us (assumed) can 
+warn but never block."""
+  app\services\rules.py:8:    status, reasons, penalty = "ok", [], 0.0
+  app\services\rules.py:9:    assumed = ctx["assumed"]
+  app\services\rules.py:10:
+> app\services\rules.py:11:    def block(msg, slot=None):
+  app\services\rules.py:12:        nonlocal status
+  app\services\rules.py:13:        if slot in assumed:
+  app\services\rules.py:14:            warn(msg + " (এই তথ্য অনুমান করা, তাই 
+যাচাই করুন)", 8.0)
+  app\services\rules.py:15:        else:
+  app\services\rules.py:17:            reasons.append(msg)
+  app\services\rules.py:18:
+> app\services\rules.py:19:    def warn(msg, pct=0.0):
+  app\services\rules.py:20:        nonlocal status, penalty
+  app\services\rules.py:21:        if status != "blocked":
+  app\services\rules.py:22:            status = "warn"
+  app\services\rules.py:23:        penalty += pct
+  app\services\sensor_calibration.py:14:    adc_min: int = 0
+  app\services\sensor_calibration.py:15:
+> app\services\sensor_calibration.py:16:    def validate(self) -> None:
+  app\services\sensor_calibration.py:17:        if not (0 <= self.adc_min < 
+self.adc_max <= 65535):
+  app\services\sensor_calibration.py:18:            raise ValueError("ADC 
+bounds must satisfy 0 <= adc_min < adc_max <= 65535")
+  app\services\sensor_calibration.py:19:        for name, value in (("wilting 
+point", self.adc_at_wilting_point),
+  app\services\sensor_calibration.py:20:                            ("field 
+capacity", self.adc_at_field_capacity)):
+  app\services\sensor_calibration.py:24:            raise 
+ValueError("Wilting-point and field-capacity ADC values must differ by at 
+least 20 counts")
+  app\services\sensor_calibration.py:25:
+> app\services\sensor_calibration.py:26:    def convert(self, raw_adc: int) -> 
+dict:
+  app\services\sensor_calibration.py:27:        self.validate()
+  app\services\sensor_calibration.py:28:        if not self.adc_min <= raw_adc 
+<= self.adc_max:
+  app\services\sensor_calibration.py:29:            raise ValueError(f"raw_adc 
+must be between {self.adc_min} and {self.adc_max}")
+  app\services\sensor_calibration.py:30:        low = 
+min(self.adc_at_wilting_point, self.adc_at_field_capacity)
+  app\services\sensor_health.py:12:    adc_delta: int | None
+  app\services\sensor_health.py:13:
+> app\services\sensor_health.py:14:    def as_dict(self):
+  app\services\sensor_health.py:15:        return asdict(self)
+  app\services\sensor_health.py:16:
+  app\services\sensor_health.py:17:
+> app\services\sensor_health.py:18:def assess_reading(raw_adc: int, previous: 
+dict | None, calibration_quality: str,
+  app\services\sensor_health.py:19:                   *, flatline_limit: int = 
+5, jump_limit: int = 1500) -> SensorHealth:
+  app\services\sensor_health.py:20:    """Flag flatlined/jumping probes 
+without silently correcting their readings."""
+  app\services\sensor_health.py:21:    reasons: list[str] = []
+  app\services\sensor_health.py:22:    prev = previous or {}
+  app\services\slot_manager.py:21:
+  app\services\slot_manager.py:22:
+> app\services\slot_manager.py:23:def infer_season(today: date | None = None) 
+-> str:
+  app\services\slot_manager.py:24:    m = (today or date.today()).month
+  app\services\slot_manager.py:25:    if m in (10, 11, 12, 1, 2):
+  app\services\slot_manager.py:26:        return "rabi"
+  app\services\slot_manager.py:27:    return "kharif1" if m in (3, 4, 5, 6) 
+else "kharif2"
+  app\services\slot_manager.py:28:
+  app\services\slot_manager.py:29:
+> app\services\slot_manager.py:30:def defaults(today: date | None = None) -> 
+dict:
+  app\services\slot_manager.py:31:    return {
+  app\services\slot_manager.py:32:        "target_crop": "any", 
+"land_decimal": 33.0, "last_crop": "none", "season": infer_season(today),
+  app\services\slot_manager.py:33:        "irrigation": "partial", 
+"soil_type": "doash", "ph": 6.3, "years_same": 1, "location": None,
+  app\services\slot_manager.py:34:    }
+  app\services\slot_manager.py:35:
+  app\services\slot_manager.py:36:
+> app\services\slot_manager.py:37:def normalize_slot(name: str, raw):
+  app\services\slot_manager.py:38:    """Return a clean value, or None if raw 
+is unusable."""
+  app\services\slot_manager.py:39:    if raw is None:
+  app\services\slot_manager.py:40:        return None
+  app\services\slot_manager.py:41:    try:
+  app\services\slot_manager.py:72:
+  app\services\slot_manager.py:73:
+> app\services\slot_manager.py:74:def set_slot(slots: dict, name: str, raw, 
+source: str = "user") -> bool:
+  app\services\slot_manager.py:75:    if raw == "unknown":  # "জানি না": take 
+the default, mark as assumed
+  app\services\slot_manager.py:76:        slots[name] = {"value": 
+defaults()[name], "source": "assumed"}
+  app\services\slot_manager.py:77:        return True
+  app\services\slot_manager.py:78:    v = normalize_slot(name, raw)
+  app\services\slot_manager.py:83:
+  app\services\slot_manager.py:84:
+> app\services\slot_manager.py:85:def missing_required(slots: dict, asked: 
+list[str]) -> list[str]:
+  app\services\slot_manager.py:86:    return [s for s in ASK_ORDER if s not in 
+slots and s not in asked]
+  app\services\slot_manager.py:87:
+  app\services\slot_manager.py:88:
+> app\services\slot_manager.py:89:def apply_defaults(slots: dict, today: date 
+| None = None) -> dict:
+  app\services\slot_manager.py:90:    out = {k: dict(v) for k, v in 
+slots.items()}
+  app\services\slot_manager.py:91:    for k, v in defaults(today).items():
+  app\services\slot_manager.py:92:        out.setdefault(k, {"value": v, 
+"source": "assumed"})
+  app\services\slot_manager.py:93:    return out
+  app\services\slot_manager.py:94:
+  app\services\slot_manager.py:95:
+> app\services\slot_manager.py:96:def confidence(slots: dict) -> float:
+  app\services\slot_manager.py:97:    pen = sum(ASSUMED_WEIGHT.get(k, 0) for 
+k, v in slots.items() if v["source"] == "assumed")
+  app\services\slot_manager.py:98:    return round(max(0.0, 1.0 - pen), 2)
+  app\services\slot_manager.py:99:
+  app\services\slot_manager.py:100:
+> app\services\slot_manager.py:101:def build_questions(slot_names: list[str]) 
+-> list[dict]:
+  app\services\slot_manager.py:102:    cs = crops()
+  app\services\slot_manager.py:103:    crop_opts = [{"value": c.id, 
+"label_bn": c.name_bn} for c in cs.values()]
+  app\services\slot_manager.py:104:    q = {
+  app\services\slot_manager.py:105:        "target_crop": ("আপনি এখন কোন ফসল 
+চাষ করতে চান?",
+  app\services\solarflow_ai.py:29:
+  app\services\solarflow_ai.py:30:
+> app\services\solarflow_ai.py:31:def _clamp(v: float, lo: float, hi: float) 
+-> float:
+  app\services\solarflow_ai.py:32:    return max(lo, min(hi, float(v)))
+  app\services\solarflow_ai.py:33:
+  app\services\solarflow_ai.py:34:
+> app\services\solarflow_ai.py:35:def recommend(data: SolarFlowInput) -> 
+dict[str, Any]:
+  app\services\solarflow_ai.py:36:    d = data
+  app\services\solarflow_ai.py:37:    moisture = _clamp(d.soil_moisture_pct, 
+0, 100)
+  app\services\solarflow_ai.py:38:    target = _clamp(d.target_moisture_pct, 
+1, 100)
+  app\services\solarflow_ai.py:39:    rain_prob = _clamp(d.rain_probability, 
+0, 1)
+  app\services\state_estimator.py:27:    estimator_version: str = 
+ESTIMATOR_VERSION
+  app\services\state_estimator.py:28:
+> app\services\state_estimator.py:29:    def as_dict(self) -> dict[str, Any]:
+  app\services\state_estimator.py:30:        return asdict(self)
+  app\services\state_estimator.py:31:
+  app\services\state_estimator.py:32:
+> app\services\state_estimator.py:33:def correct_state(
+  app\services\state_estimator.py:34:    predicted_value: float,
+  app\services\state_estimator.py:35:    measured_value: float | None,
+  app\services\state_estimator.py:36:    *,
+  app\services\state_estimator.py:37:    alpha: float = 0.65,
+  app\services\twin_advice.py:17:
+  app\services\twin_advice.py:18:
+> app\services\twin_advice.py:19:def _bn(x) -> str:
+  app\services\twin_advice.py:20:    return str(int(round(x))).translate(_BN)
+  app\services\twin_advice.py:21:
+  app\services\twin_advice.py:22:
+> app\services\twin_advice.py:23:def _item(id_, level, icon, title, text, 
+action=None, btn=None):
+  app\services\twin_advice.py:24:    return {"id": id_, "level": level, 
+"icon": icon, "title_bn": title, "text_bn": text,
+  app\services\twin_advice.py:25:            "action": action, "btn_bn": btn}
+  app\services\twin_advice.py:26:
+  app\services\twin_advice.py:27:
+> app\services\twin_advice.py:28:def _rain_outlook(fc: list[dict]) -> dict:
+  app\services\twin_advice.py:29:    """Expected rain (prob-weighted) for the 
+next 2 days, heaviest day in the next 3, and 7-day total."""
+  app\services\twin_advice.py:30:    soon = sum(f["rain_mm"] * f["prob"] / 100 
+for f in fc[:2])
+  app\services\twin_advice.py:31:    heavy = next((f for f in fc[:3] if 
+f["rain_mm"] >= HEAVY_RAIN_MM and f["prob"] >= 50), None)
+  app\services\twin_advice.py:32:    return {"soon_mm": soon, "heavy": heavy, 
+"total_mm": sum(f["rain_mm"] for f in fc)}
+  app\services\twin_advice.py:33:
+  app\services\twin_advice.py:34:
+> app\services\twin_advice.py:35:def advise(v: dict, template: str = "") -> 
+list[dict]:
+  app\services\twin_advice.py:36:    """v = twin_engine.snapshot(...). 
+template = crop template id ('rice', 'veg', ...), used for water logic."""
+  app\services\twin_advice.py:37:    if v["status"] not in ("growing", 
+"ready"):
+  app\services\twin_advice.py:38:        return []
+  app\services\twin_advice.py:39:    out: list[dict] = []
+  app\services\twin_engine.py:26:
+  app\services\twin_engine.py:27:
+> app\services\twin_engine.py:28:def bn(x, nd=0) -> str:
+  app\services\twin_engine.py:29:    return (f"{x:.{nd}f}" if nd else 
+f"{round(x)}").translate(_BN)
+  app\services\twin_engine.py:30:
+  app\services\twin_engine.py:31:
+> app\services\twin_engine.py:32:def _clamp(x, lo, hi):
+  app\services\twin_engine.py:33:    return max(lo, min(hi, x))
+  app\services\twin_engine.py:34:
+  app\services\twin_engine.py:35:
+> app\services\twin_engine.py:36:def _why(rule_bn: str, *facts) -> dict:
+  app\services\twin_engine.py:37:    """Explanation for the 'Why?' button: the 
+rule that fired + the numbers it used."""
+  app\services\twin_engine.py:38:    return {"rule_bn": rule_bn, "facts": 
+[{"label_bn": l, "value": v} for l, v in facts]}
+  app\services\twin_engine.py:39:
+  app\services\twin_engine.py:40:
+> app\services\twin_engine.py:41:def _migrate(s: dict) -> None:
+  app\services\twin_engine.py:42:    """Make states saved by older versions 
+usable."""
+  app\services\twin_engine.py:43:    s["config"].setdefault("sms_enabled", 
+False)
+  app\services\twin_engine.py:44:    s["config"].setdefault("phone", "")
+  app\services\twin_engine.py:45:    for k, v in (("pump_days", 0), 
+("pump_manual", False), ("review_pending", []), ("dark_days", 0)):
+  app\services\twin_engine.py:47:
+  app\services\twin_engine.py:48:
+> app\services\twin_engine.py:49:def new_plot(user_id, name, crop_id, soil, 
+area, ph=None, ec=None, start_date=None, seed=None, config=None) -> dict:
+  app\services\twin_engine.py:50:    crop = crops()[crop_id]
+  app\services\twin_engine.py:51:    if soil not in cs.AWC_MM:
+  app\services\twin_engine.py:52:        raise ValueError("অজানা মাটির ধরন")
+  app\services\twin_engine.py:53:    seed = seed if seed is not None else 
+random.randrange(10**6)
+  app\services\twin_engine.py:85:
+  app\services\twin_engine.py:86:# 
+---------------------------------------------------------------- helpers
+> app\services\twin_engine.py:87:def _aw(s) -> float:
+  app\services\twin_engine.py:88:    return s["w_mm"] / s["awc"] * 100
+  app\services\twin_engine.py:89:
+  app\services\twin_engine.py:90:
+> app\services\twin_engine.py:91:def _today(s) -> date:
+  app\services\twin_engine.py:92:    return 
+date.fromisoformat(s["start_date"]) + timedelta(days=s["day"])
+  app\services\twin_engine.py:93:
+  app\services\twin_engine.py:94:
+> app\services\twin_engine.py:95:def _alert(s, events, key, level, title, 
+text, cooldown=7, action=None, why=None) -> None:
+  app\services\twin_engine.py:96:    last = s["alert_last"].get(key)
+  app\services\twin_engine.py:97:    if last is not None and s["day"] - last < 
+cooldown:
+  app\services\twin_engine.py:98:        return
+  app\services\twin_engine.py:99:    s["alert_last"][key] = s["day"]
+  app\services\twin_engine.py:106:
+  app\services\twin_engine.py:107:
+> app\services\twin_engine.py:108:def _event(events, s, kind, **payload):
+  app\services\twin_engine.py:109:    ev = {"day": s["day"], "kind": kind, 
+"payload": payload}
+  app\services\twin_engine.py:110:    events.append(ev)
+  app\services\twin_engine.py:111:    return ev
+  app\services\twin_engine.py:112:
+  app\services\twin_engine.py:113:
+> app\services\twin_engine.py:114:def _lime_dose(s, crop) -> float:
+  app\services\twin_engine.py:115:    target = min((crop.ph_min + crop.ph_max) 
+/ 2, crop.ph_min + 0.6)
+  app\services\twin_engine.py:116:    return round(max(0.0, (target - s["ph"]) 
+* cs.LIME_KG_PER_DECIMAL_PER_PH * cs.SOIL_BUFFER[s["soil"]]), 1)
+  app\services\twin_engine.py:117:
+  app\services\twin_engine.py:118:
+  app\services\twin_engine.py:119:# 
+---------------------------------------------------------------- manual / auto 
+actions
+> app\services\twin_engine.py:120:def apply_action(s, type_, **kw) -> dict:
+  app\services\twin_engine.py:121:    _migrate(s)
+  app\services\twin_engine.py:122:    if s["status"] not in ACTIVE:
+  app\services\twin_engine.py:123:        raise ValueError("এই ফসলের জীবনচক্র 
+শেষ হয়ে গেছে")
+  app\services\twin_engine.py:124:    crop = crops()[s["crop_id"]]
+  app\services\twin_engine.py:175:
+  app\services\twin_engine.py:176:
+> app\services\twin_engine.py:177:def _estimate(s, crop) -> dict:
+  app\services\twin_engine.py:178:    yf = s["yf_num"] / s["yf_den"] if 
+s["yf_den"] > 0 else 1.0
+  app\services\twin_engine.py:179:    over_m = max(0.5, 1 - 0.02 * max(0, 
+s["day"] - crop.duration_days))
+  app\services\twin_engine.py:180:    kg = crop.y[1] * s["area"] * yf * 
+s["stand"] * over_m
+  app\services\twin_engine.py:181:    revenue, cost = kg * crop.p[1], 
+crop.cost * s["area"]
+  app\services\twin_engine.py:184:
+  app\services\twin_engine.py:185:
+> app\services\twin_engine.py:186:def _finish(s, outcome, reason, events) -> 
+dict:
+  app\services\twin_engine.py:187:    crop = crops()[s["crop_id"]]
+  app\services\twin_engine.py:188:    est = _estimate(s, crop)
+  app\services\twin_engine.py:189:    if outcome == "dead":
+  app\services\twin_engine.py:190:        est.update(yield_kg=0, revenue=0, 
+profit=-est["cost"])
+  app\services\twin_engine.py:196:
+  app\services\twin_engine.py:197:
+> app\services\twin_engine.py:198:def harvest_record(s) -> dict:
+  app\services\twin_engine.py:199:    """Row for harvest_records (feeds 
+Section 1: what this farmer really got per decimal)."""
+  app\services\twin_engine.py:200:    r = s["result"]
+  app\services\twin_engine.py:201:    return {"user_id": s["user_id"], 
+"plot_id": s["id"], "crop_id": s["crop_id"], "soil": s["soil"], "area": 
+s["area"],
+  app\services\twin_engine.py:202:            "yield_kg": r["yield_kg"], 
+"yield_kg_per_decimal": round(r["yield_kg"] / s["area"], 2),
+  app\services\twin_engine.py:208:
+  app\services\twin_engine.py:209:# 
+---------------------------------------------------------------- one simulated 
+day
+> app\services\twin_engine.py:210:def step(s) -> tuple[dict, list]:
+  app\services\twin_engine.py:211:    _migrate(s)
+  app\services\twin_engine.py:212:    crop = crops()[s["crop_id"]]
+  app\services\twin_engine.py:213:    prof = cs.profile(crop.id, 
+crop.water_need)
+  app\services\twin_engine.py:214:    tmpl = cs.template_of(crop.id)
+  app\services\twin_engine.py:504:
+  app\services\twin_engine.py:505:
+> app\services\twin_engine.py:506:def advance(s, days: int, 
+stop_on_alert=True, auto_harvest=False) -> dict:
+  app\services\twin_engine.py:507:    logs, events, stopped = [], [], None
+  app\services\twin_engine.py:508:    for _ in range(days):
+  app\services\twin_engine.py:509:        if s["status"] not in ACTIVE:
+  app\services\twin_engine.py:510:            break
+  app\services\twin_engine.py:527:
+  app\services\twin_engine.py:528:# 
+---------------------------------------------------------------- answers, 
+photos, expert review
+> app\services\twin_engine.py:529:def answer(s, answers: dict) -> list:
+  app\services\twin_engine.py:530:    _migrate(s)
+  app\services\twin_engine.py:531:    events: list = []
+  app\services\twin_engine.py:532:    crop = crops()[s["crop_id"]]
+  app\services\twin_engine.py:533:    idx, st = cs.stage_at(crop.id, 
+max(s["day"], 1), crop.duration_days)
+  app\services\twin_engine.py:547:
+  app\services\twin_engine.py:548:
+> app\services\twin_engine.py:549:def apply_reading(s, ph=None, ec=None, 
+moisture_pct=None, source="manual") -> dict:
+  app\services\twin_engine.py:550:    """Real measurement (pH strip, EC meter, 
+soil-moisture probe/ESP32) replaces the simulated hidden state.
+  app\services\twin_engine.py:551:    moisture_pct is plant-available water in 
+% (same scale as soil_now.aw; 100 = field capacity)."""
+  app\services\twin_engine.py:552:    _migrate(s)
+  app\services\twin_engine.py:553:    got = {}
+  app\services\twin_engine.py:575:
+  app\services\twin_engine.py:576:
+> app\services\twin_engine.py:577:def _open_question(s, events, qid):
+  app\services\twin_engine.py:578:    if qid not in s["open_q"]:
+  app\services\twin_engine.py:579:        s["open_q"][qid] = {"day": s["day"]}
+  app\services\twin_engine.py:580:        s["q_last"][qid] = s["day"]
+  app\services\twin_engine.py:581:        _event(events, s, "question", 
+id=qid, text_bn=tq.BY_ID[qid].text_bn)
+  app\services\twin_engine.py:582:
+  app\services\twin_engine.py:583:
+> app\services\twin_engine.py:584:def record_photo(s, pred: dict) -> list:
+  app\services\twin_engine.py:585:    """Apply a disease-model result. 
+ADVISORY ONLY: raises a warning, opens a confirmation question and may queue an
+  app\services\twin_engine.py:586:    expert review. It never changes disease 
+risk, the pump or any dose."""
+  app\services\twin_engine.py:587:    _migrate(s)
+  app\services\twin_engine.py:588:    events: list = []
+  app\services\twin_engine.py:621:
+  app\services\twin_engine.py:622:
+> app\services\twin_engine.py:623:def resolve_review(s, review_id: str, 
+verdict: str, label: str, note: str, by: str) -> dict:
+  app\services\twin_engine.py:624:    _migrate(s)
+  app\services\twin_engine.py:625:    item = next((r for r in 
+s["review_pending"] if r["id"] == review_id and r["status"] == "pending"), 
+None)
+  app\services\twin_engine.py:626:    if not item:
+  app\services\twin_engine.py:627:        raise ValueError("রিভিউ পাওয়া 
+যায়নি")
+  app\services\twin_engine.py:639:
+  app\services\twin_engine.py:640:# 
+---------------------------------------------------------------- public view
+> app\services\twin_engine.py:641:def snapshot(s) -> dict:
+  app\services\twin_engine.py:642:    _migrate(s)
+  app\services\twin_engine.py:643:    crop = crops()[s["crop_id"]]
+  app\services\twin_engine.py:644:    prof = cs.profile(crop.id, 
+crop.water_need)
+  app\services\twin_engine.py:645:    idx, st = cs.stage_at(crop.id, 
+max(s["day"], 0), crop.duration_days)
+  app\services\twin_questions.py:21:
+  app\services\twin_questions.py:22:
+> app\services\twin_questions.py:23:def _germ_when(s, c):
+  app\services\twin_questions.py:24:    return 6 <= s["day"] <= 12
+  app\services\twin_questions.py:25:
+  app\services\twin_questions.py:26:
+> app\services\twin_questions.py:27:def _germ_apply(s, v, c):
+  app\services\twin_questions.py:28:    s["stand"] = {"high": 1.0, "mid": 
+0.85, "low": 0.6}[v]
+  app\services\twin_questions.py:29:    return {"high": "চারা সংখ্যা ভালো, 
+চালিয়ে যান।",
+  app\services\twin_questions.py:30:            "mid": "চারা কিছুটা কম, ফাঁকা 
+জায়গায় নতুন চারা/বীজ বসানো যায়।",
+  app\services\twin_questions.py:31:            "low": "চারা অনেক কম। ফাঁকা 
+জায়গায় আবার বীজ/চারা বসানো বিবেচনা করুন, ফলন কমার ঝুঁকি আছে।"}[v]
+  app\services\twin_questions.py:32:
+  app\services\twin_questions.py:33:
+> app\services\twin_questions.py:34:def _color_when(s, c):
+  app\services\twin_questions.py:35:    return c["idx"] >= 1 and c["day"] >= 
+12 and (s["N"] < 50 or s["P"] < 40)
+  app\services\twin_questions.py:36:
+  app\services\twin_questions.py:37:
+> app\services\twin_questions.py:38:def _color_apply(s, v, c):
+  app\services\twin_questions.py:39:    if v == "pale":
+  app\services\twin_questions.py:40:        s["N"] = max(0.0, s["N"] - 8)
+  app\services\twin_questions.py:41:        return "ফ্যাকাশে পাতা নাইট্রোজেন 
+কমের লক্ষণ হতে পারে; নাইট্রোজেনের অনুমান কমিয়ে নিলাম।"
+  app\services\twin_questions.py:42:    if v == "lower_yellow":
+  app\services\twin_questions.py:52:
+  app\services\twin_questions.py:53:
+> app\services\twin_questions.py:54:def _wilt_when(s, c):
+  app\services\twin_questions.py:55:    return c["day"] >= 5 and (c["aw"] < 55 
+or c["wx"].get("tmax", 0) >= 34)
+  app\services\twin_questions.py:56:
+  app\services\twin_questions.py:57:
+> app\services\twin_questions.py:58:def _wilt_apply(s, v, c):
+  app\services\twin_questions.py:59:    if v == "allday" and c["aw"] >= 60:
+  app\services\twin_questions.py:60:        s["ec"] = round(s["ec"] + 0.5, 2)
+  app\services\twin_questions.py:61:        return "মাটিতে পানি থাকা সত্ত্বেও 
+সারাদিন ঝিমালে মূলের সমস্যা বা লবণাক্ততা সন্দেহ। সেন্সর ও মাটি পরীক্ষা করুন।"
+  app\services\twin_questions.py:62:    if v == "allday":
+  app\services\twin_questions.py:67:
+  app\services\twin_questions.py:68:
+> app\services\twin_questions.py:69:def _spots_when(s, c):
+  app\services\twin_questions.py:70:    return s["dis"] >= 35
+  app\services\twin_questions.py:71:
+  app\services\twin_questions.py:72:
+> app\services\twin_questions.py:73:def _spots_apply(s, v, c):
+  app\services\twin_questions.py:74:    if v == "many":
+  app\services\twin_questions.py:75:        s["dis"] = max(s["dis"], 70.0)
+  app\services\twin_questions.py:76:        s["protect_needed"] = True
+  app\services\twin_questions.py:77:        return "রোগ নিশ্চিত। ছত্রাকনাশক 
+স্প্রে ও কৃষি অফিসের পরামর্শ নিন।"
+  app\services\twin_questions.py:83:
+  app\services\twin_questions.py:84:
+> app\services\twin_questions.py:85:def _pest_when(s, c):
+  app\services\twin_questions.py:86:    return c["idx"] >= 1 and c["idx"] < 
+len(c["stages"]) - 1 and c["day"] >= 15
+  app\services\twin_questions.py:87:
+  app\services\twin_questions.py:88:
+> app\services\twin_questions.py:89:def _pest_apply(s, v, c):
+  app\services\twin_questions.py:90:    if v == "many":
+  app\services\twin_questions.py:91:        s["protect_needed"] = True
+  app\services\twin_questions.py:92:        return "পোকার আক্রমণ বেশি। দ্রুত 
+ব্যবস্থা নিন (কৃষি অফিসের পরামর্শে)।"
+  app\services\twin_questions.py:93:    if v == "few":
+  app\services\twin_questions.py:96:
+  app\services\twin_questions.py:97:
+> app\services\twin_questions.py:98:def _water_when(s, c):
+  app\services\twin_questions.py:99:    return (not c["rice"]) and 
+(sum(s["last_rain"][-2:]) >= 40 or c["aw"] > 110)
+  app\services\twin_questions.py:100:
+  app\services\twin_questions.py:101:
+> app\services\twin_questions.py:102:def _water_apply(s, v, c):
+  app\services\twin_questions.py:103:    if v == "yes":
+  app\services\twin_questions.py:104:        s["wl_days"] += 1
+  app\services\twin_questions.py:105:        if c["aw"] < 100:
+  app\services\twin_questions.py:106:            s["w_mm"] = s["awc"] * 1.15
+  app\services\twin_questions.py:126:
+  app\services\twin_questions.py:127:
+> app\services\twin_questions.py:128:def public(q: Q, day_asked: int) -> dict:
+  app\services\twin_questions.py:129:    return {"id": q.id, "text_bn": 
+q.text_bn, "day_asked": day_asked,
+  app\services\twin_questions.py:130:            "options": [{"value": v, 
+"label_bn": l} for v, l in q.options]}
+  app\services\twin_questions.py:131:
+  app\services\twin_questions.py:132:
+  app\services\twin_questions.py:134:
+  app\services\twin_questions.py:135:
+> app\services\twin_questions.py:136:def raise_due(s: dict, ctx: dict) -> 
+list[str]:
+  app\services\twin_questions.py:137:    """Open newly-due questions (priority 
+= QUESTIONS order, max MAX_OPEN open); returns their ids."""
+  app\services\twin_questions.py:138:    new = []
+  app\services\twin_questions.py:139:    for q in QUESTIONS:
+  app\services\twin_questions.py:140:        if len(s["open_q"]) >= MAX_OPEN:
+  app\services\twin_questions.py:152:
+  app\services\twin_questions.py:153:
+> app\services\twin_questions.py:154:def expire(s: dict) -> None:
+  app\services\twin_questions.py:155:    for qid in [k for k, v in 
+s["open_q"].items() if s["day"] - v["day"] > OPEN_TTL_DAYS]:
+  app\services\twin_questions.py:156:        del s["open_q"][qid]
+> app\services\twin_summary.py:1:"""Plain-language Bengali status summary. 
+Deterministic template; Grok polishes it only if a key is set,
+  app\services\twin_summary.py:2:and the polished text is rejected if it 
+contains any number not present in the facts."""
+  app\services\twin_summary.py:3:import re
+  app\services\twin_summary.py:4:
+  app\services\twin_summary.py:5:from . import llm
+  app\services\twin_summary.py:10:
+  app\services\twin_summary.py:11:
+> app\services\twin_summary.py:12:def template(v: dict) -> str:
+  app\services\twin_summary.py:13:    so, est = v["soil_now"], v["estimate"]
+  app\services\twin_summary.py:14:    lines = [f"**{v['name']} 
+({v['crop']['name_bn']})**: দিন {bn(v['day'])}/{bn(v['duration'])}, পর্যায়: 
+{v['stage']['name_bn']}, "
+  app\services\twin_summary.py:15:             f"অবস্থা: 
+{STATUS_BN[v['status']]}। গাছের স্বাস্থ্য {bn(v['health'])}%।",
+  app\services\twin_summary.py:16:             f"মাটির আর্দ্রতা 
+{bn(so['aw'])}%, pH {bn(so['ph'], 1)}, পাম্প {'চালু' if v['pump_on'] else 
+'বন্ধ'}।"]
+  app\services\twin_summary.py:32:
+  app\services\twin_summary.py:33:
+> app\services\twin_summary.py:34:def _nums(t: str) -> set:
+  app\services\twin_summary.py:35:    return set(re.findall(r"\d+", 
+t.translate(_BN2EN)))
+  app\services\twin_summary.py:36:
+  app\services\twin_summary.py:37:
+> app\services\twin_summary.py:38:async def summarize(v: dict) -> tuple[str, 
+str]:
+  app\services\twin_summary.py:39:    base = template(v)
+  app\services\twin_summary.py:40:    if not llm.available():
+  app\services\twin_summary.py:41:        return base, "template"
+  app\services\twin_summary.py:42:    out = await llm.chat(
+  app\services\validator.py:7:
+  app\services\validator.py:8:
+> app\services\validator.py:9:def _allowed_numbers(facts: dict) -> list[float]:
+  app\services\validator.py:10:    nums: list[float] = []
+  app\services\validator.py:11:
+> app\services\validator.py:12:    def walk(x):
+  app\services\validator.py:13:        if isinstance(x, bool):
+  app\services\validator.py:14:            return
+  app\services\validator.py:15:        if isinstance(x, (int, float)):
+  app\services\validator.py:16:            nums.append(float(x))
+  app\services\validator.py:33:
+  app\services\validator.py:34:
+> app\services\validator.py:35:def validate(text: str, facts: dict, best_name: 
+str | None) -> tuple[bool, str]:
+  app\services\validator.py:36:    if not text or len(text) < 40:
+  app\services\validator.py:37:        return False, "empty"
+  app\services\validator.py:38:    allowed = _allowed_numbers(facts)
+  app\services\validator.py:39:    for m in 
+NUM_RE.findall(to_ascii_digits(text)):
+  app\services\weather_sim.py:16:
+  app\services\weather_sim.py:17:
+> app\services\weather_sim.py:18:def _interp(table, d: date) -> float:
+  app\services\weather_sim.py:19:    """Linear interpolation between month 
+centres."""
+  app\services\weather_sim.py:20:    dim = calendar.monthrange(d.year, 
+d.month)[1]
+  app\services\weather_sim.py:21:    pos = d.month - 1 + (d.day - 0.5) / dim - 
+0.5
+  app\services\weather_sim.py:22:    i = math.floor(pos) % 12
+  app\services\weather_sim.py:25:
+  app\services\weather_sim.py:26:
+> app\services\weather_sim.py:27:def normal_rain(d: date) -> float:
+  app\services\weather_sim.py:28:    """Normal mm per day for that month."""
+  app\services\weather_sim.py:29:    return RAIN_MM[d.month - 1] / 
+calendar.monthrange(d.year, d.month)[1]
+  app\services\weather_sim.py:30:
+  app\services\weather_sim.py:31:
+> app\services\weather_sim.py:32:def _clamp(x, lo, hi):
+  app\services\weather_sim.py:33:    return max(lo, min(hi, x))
+  app\services\weather_sim.py:34:
+  app\services\weather_sim.py:35:
+> app\services\weather_sim.py:36:def day_weather(seed, d: date) -> dict:
+  app\services\weather_sim.py:37:    m = d.month - 1
+  app\services\weather_sim.py:38:    p = _clamp(RAIN_MM[m] / 
+(calendar.monthrange(d.year, d.month)[1] * WET_MEAN[m]), 0.03, 0.9)
+  app\services\weather_sim.py:39:    q = _clamp((p - 0.1) / 0.6, 0, 1)
+  app\services\weather_sim.py:40:    block = d.timetuple().tm_yday // 4
+  app\services\weather_sim.py:62:
+  app\services\weather_sim.py:63:
+> app\services\weather_sim.py:64:def forecast(seed, from_date: date, n: int = 
+5) -> list[dict]:
+  app\services\weather_sim.py:65:    """Forecast for from_date .. 
+from_date+n-1 (error grows with lead time)."""
+  app\services\weather_sim.py:66:    out = []
+  app\services\weather_sim.py:67:    for k in range(n):
+  app\services\weather_sim.py:68:        d = from_date + timedelta(days=k)
+
+

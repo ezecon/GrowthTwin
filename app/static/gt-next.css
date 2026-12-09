@@ -1,0 +1,233 @@
+/* GrowthTwin UI 3.0 — override layer. Loaded after gt-ui.css. No markup, route or API changes. */
+:root{
+  --gt3-r-card:22px;--gt3-r-ctl:12px;--gt3-r-tile:16px;
+  --gt3-surface:linear-gradient(160deg,rgba(20,46,29,.72),rgba(8,22,13,.84));
+  --gt3-edge:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(163,242,10,.06);
+  --gt3-lift:0 1px 2px rgba(0,0,0,.35),0 14px 34px -10px rgba(0,0,0,.55);
+  --gt3-ease:cubic-bezier(.2,.8,.2,1);
+  --a-lime:#a3f20a;--a-mint:#3de0a0;--a-sun:#f0c46a;--a-sky:#6cc8e8;--a-clay:#f0a58c;
+}
+html[data-theme=light]{
+  --gt3-surface:linear-gradient(160deg,rgba(255,255,255,.96),rgba(236,244,228,.92));
+  --gt3-edge:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(40,100,20,.06);
+  --gt3-lift:0 1px 2px rgba(30,60,20,.1),0 14px 30px -12px rgba(30,60,20,.25);
+  --a-lime:#3f8a00;--a-mint:#0b8a5f;--a-sun:#9a6a00;--a-sky:#1b7c9c;--a-clay:#b5523a;
+}
+
+/* Field-row texture behind every page, quiet enough to disappear under content */
+body{background-image:repeating-linear-gradient(115deg,rgba(163,242,10,.028) 0 1px,transparent 1px 26px),radial-gradient(1200px 600px at 85% -10%,rgba(61,224,160,.07),transparent 60%);background-attachment:fixed}
+html[data-theme=light] body{background-image:repeating-linear-gradient(115deg,rgba(40,100,20,.04) 0 1px,transparent 1px 26px)}
+::selection{background:rgba(163,242,10,.35);color:inherit}
+*{scrollbar-width:thin;scrollbar-color:rgba(163,242,10,.3) transparent}
+
+/* Sidebar: quiet rail, active state shown by an edge marker instead of a glowing slab */
+html body #side{background:rgba(5,12,8,.82);backdrop-filter:blur(22px) saturate(1.3);box-shadow:1px 0 0 rgba(163,242,10,.1),20px 0 50px -30px #000}
+html body #side a{border-radius:12px;position:relative;transition:background .25s var(--gt3-ease),color .2s,padding .25s var(--gt3-ease)}
+html body #side a:hover{transform:none;background:rgba(163,242,10,.07);padding-left:17px}
+html body #side a.on{color:var(--lime);background:linear-gradient(90deg,rgba(163,242,10,.16),rgba(163,242,10,.03));box-shadow:none;font-weight:600}
+html body #side a.on:before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--lime);box-shadow:0 0 14px var(--lime)}
+html[data-theme=light] body #side{background:rgba(250,253,246,.9)}
+html[data-theme=light] body #side a.on{color:var(--lime)}
+
+/* Cards: one consistent surface language with a lit top edge */
+html body .card,html body .fm-card,html body .fm-feature{background:var(--gt3-surface);border-radius:var(--gt3-r-card);border:1px solid var(--line);box-shadow:var(--gt3-edge),var(--gt3-lift)}
+html body .fm-stat{border-radius:var(--gt3-r-tile);background:rgba(163,242,10,.06);border:1px solid rgba(163,242,10,.1)}
+html body .fm-stat strong{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+html body .fm-track{height:8px;background:rgba(163,242,10,.1)}
+html body .fm-track i{background:linear-gradient(90deg,var(--a-mint),var(--a-lime));box-shadow:0 0 12px rgba(163,242,10,.35)}
+
+/* Overview: each module gets its own accent so the grid reads as a map, not a wall of identical tiles */
+.gt-overview-grid{gap:16px}
+.gt-overview-feature{--ac:var(--a-lime);border-radius:var(--gt3-r-card);border-color:color-mix(in srgb,var(--ac) 22%,transparent);box-shadow:var(--gt3-edge),var(--gt3-lift);transition:transform .35s var(--gt3-ease),border-color .3s,box-shadow .35s var(--gt3-ease)}
+.gt-overview-feature:nth-child(2){--ac:var(--a-mint)}.gt-overview-feature:nth-child(3){--ac:var(--a-sun)}
+.gt-overview-feature:nth-child(4){--ac:var(--a-clay)}.gt-overview-feature:nth-child(5){--ac:var(--a-sky)}.gt-overview-feature:nth-child(6){--ac:var(--a-mint)}
+.gt-overview-feature:after{background:radial-gradient(circle,color-mix(in srgb,var(--ac) 22%,transparent),transparent 70%)}
+.gt-overview-feature:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:var(--gt3-edge),0 26px 50px -16px color-mix(in srgb,var(--ac) 35%,#000)}
+.gt-overview-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;font-size:22px;color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent);border:1px solid color-mix(in srgb,var(--ac) 30%,transparent)}
+.gt-overview-link{color:var(--ac);font-weight:600}
+.gt-overview-link b{display:inline-block;transition:transform .3s var(--gt3-ease)}
+.gt-overview-feature:hover .gt-overview-link b{transform:translate(3px,-3px)}
+
+/* Controls */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body select,html body textarea,html body .fm-input{border-radius:var(--gt3-r-ctl);background:rgba(0,0,0,.22);border:1px solid rgba(163,242,10,.16);transition:border-color .2s,box-shadow .2s,background .2s}
+html[data-theme=light] body input:not([type=checkbox]):not([type=radio]):not([type=range]),html[data-theme=light] body select,html[data-theme=light] body textarea{background:#fff}
+html body input:focus-visible,html body select:focus-visible,html body textarea:focus-visible{outline:0;border-color:var(--lime);box-shadow:0 0 0 4px rgba(163,242,10,.16)}
+html body button,html body .hx-btn,html body a.btn{transition:transform .18s var(--gt3-ease),box-shadow .25s,background .2s,border-color .2s}
+html body button.p,html body .fm-actions .primary,html body .hx-btn.p{background:linear-gradient(180deg,#b6ff2a,#8fdc00);color:#10200a;border:0;font-weight:700;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 8px 22px -6px rgba(163,242,10,.55)}
+html body button.p:hover,html body .fm-actions .primary:hover,html body .hx-btn.p:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 28px -6px rgba(163,242,10,.7)}
+html body button:active,html body .hx-btn:active{transform:translateY(1px) scale(.985)}
+html body button:focus-visible,html body a:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:10px}
+html body .fm-chips button{border-color:rgba(163,242,10,.2)}
+html body .fm-chips button:hover{background:rgba(163,242,10,.1);border-color:var(--lime)}
+html body .fm-warn{border:1px solid rgba(240,196,106,.28)}
+
+/* Auth dialog */
+#auth .card{border-radius:26px;box-shadow:var(--gt3-edge),0 40px 90px -20px #000,0 0 0 1px rgba(163,242,10,.1)}
+
+/* Mobile bottom bar: floating dock */
+@media(max-width:820px){
+  html body #side{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;border-radius:20px;border:1px solid var(--line);height:62px}
+  html body #side a.on:before{left:50%;top:auto;bottom:-6px;width:18px;height:3px;margin-left:-9px;border-radius:3px}
+  body{padding-bottom:92px}
+  .gt-overview-grid{grid-template-columns:1fr}.gt-overview-feature{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Removed headline: an empty recommendation title takes no space */
+#recommendation:empty{display:none}
+
+/* ===== Sensor dashboard ===== */
+#gtSensorDash .sd-card{position:relative;overflow:hidden;border-radius:var(--gt3-r-card);background:var(--gt3-surface);border:1px solid var(--line);box-shadow:var(--gt3-edge),var(--gt3-lift);transition:transform .3s var(--gt3-ease),border-color .3s}
+#gtSensorDash .sd-card:hover{transform:translateY(-3px);border-color:rgba(163,242,10,.4)}
+#gtSensorDash .sd-top{--ac:var(--a-lime);padding:20px 20px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+#gtSensorDash .sd-top:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac);box-shadow:0 0 18px var(--ac)}
+#gtSensorDash .sd-top:after{content:"";position:absolute;right:-50px;top:-60px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 20%,transparent),transparent 70%);pointer-events:none}
+#gtSensorDash .sd-top:nth-child(2){--ac:var(--a-sky)}#gtSensorDash .sd-top:nth-child(3){--ac:var(--a-mint)}
+#gtSensorDash .sd-top:nth-child(4){--ac:var(--a-sun)}#gtSensorDash .sd-top:nth-child(5){--ac:var(--a-clay)}
+#gtSensorDash .sd-top:nth-child(6){--ac:var(--a-sky)}#gtSensorDash .sd-top:nth-child(7){--ac:var(--a-mint)}
+#gtSensorDash .sd-k{font:600 12px/1 Outfit,sans-serif;letter-spacing:.06em;color:var(--ac,var(--mute));opacity:.95;margin-bottom:auto}
+#gtSensorDash .sd-top .sd-v{font:700 clamp(34px,4vw,48px)/1.05 Outfit,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:14px 0 6px}
+#gtSensorDash .sd-sub{color:var(--mute);font-size:13px}
+#gtSensorDash .sd-meter{height:8px;border-radius:8px;background:rgba(163,242,10,.1);overflow:hidden;margin-top:12px}
+#gtSensorDash .sd-meter i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--a-sky),var(--a-mint),var(--a-lime));box-shadow:0 0 14px rgba(163,242,10,.45);transition:width .8s var(--gt3-ease)}
+#gtSensorDash .sd-pill{border-radius:999px;border:1px solid rgba(163,242,10,.3);background:rgba(163,242,10,.08)}
+#gtSensorDash table{border-collapse:separate;border-spacing:0 4px}
+#gtSensorDash th{font:600 12px Outfit,sans-serif;color:var(--mute);text-align:left;padding:8px 12px}
+#gtSensorDash td{padding:10px 12px;background:rgba(163,242,10,.04);font-variant-numeric:tabular-nums}
+#gtSensorDash td:first-child{border-radius:10px 0 0 10px}#gtSensorDash td:last-child{border-radius:0 10px 10px 0}
+#gtSensorDash .sd-status{border-radius:var(--gt3-r-tile)}
+
+/* Section header, service shortcuts, source switch, module tabs */
+.sec-head h2{letter-spacing:-.03em}
+.gt-service-shortcuts{gap:10px}
+.gt-service-shortcuts a{border-radius:999px;padding:9px 16px;background:rgba(163,242,10,.06);border:1px solid rgba(163,242,10,.18);transition:background .2s,border-color .2s,transform .2s var(--gt3-ease)}
+.gt-service-shortcuts a:hover{background:rgba(163,242,10,.14);border-color:var(--lime);transform:translateY(-2px)}
+.gt-sensor-controlbar{border-radius:var(--gt3-r-card);background:var(--gt3-surface);border:1px solid var(--line);box-shadow:var(--gt3-edge),var(--gt3-lift);padding:16px 18px}
+.gt-sensor-tab{border-radius:14px;padding:12px 18px;border:1px solid rgba(163,242,10,.18);background:rgba(163,242,10,.05)}
+.gt-sensor-tab[aria-selected=true]{background:linear-gradient(180deg,#b6ff2a,#8fdc00);color:#10200a;border-color:transparent;font-weight:700;box-shadow:0 10px 24px -8px rgba(163,242,10,.6)}
+.gt-sensor-wrap .gt-sentinel-kicker,.gt-sentinel-kicker{color:var(--lime);font-weight:600}
+
+/* Dashboard layout: 4 + 3 KPI rows with no orphan tile, then analytics side by side */
+#gtSensorDash .sd-top:nth-child(n+5):nth-child(-n+7){grid-column:span 4;min-height:120px}
+#gtSensorDash .gt-compare{padding:22px}
+.gt-cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,2vw,28px);margin-top:18px;align-items:end}
+.gt-col{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.gt-col .gt-bar{width:min(64px,70%);height:150px;border-radius:14px;background:rgba(163,242,10,.07);border:1px solid rgba(163,242,10,.12);display:flex;align-items:flex-end;overflow:hidden}
+.gt-col .gt-bar i{display:block;width:100%;height:0;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 45%,transparent));box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent);transition:height .9s var(--gt3-ease)}
+.gt-col b{font:700 22px Outfit,sans-serif;font-variant-numeric:tabular-nums;color:var(--c)}
+.gt-col span{font-size:12.5px;color:var(--mute)}
+@media(max-width:850px){#gtSensorDash .sd-top:nth-child(n+5):nth-child(-n+7){grid-column:span 6}.gt-cols{grid-template-columns:repeat(5,minmax(52px,1fr));overflow-x:auto}}
+
+/* ===== Dashboard: 3 fixed boxes, page does not scroll ===== */
+html:has(#sentinel-monitor.active),html:has(#sentinel-monitor.active) body{overflow:hidden}
+#sentinel-monitor.dash3on{height:100dvh;box-sizing:border-box;padding:16px 18px;overflow:hidden}
+#sentinel-monitor.dash3on>.sec-head,#sentinel-monitor.dash3on>.gt-service-shortcuts,.d3-gone{display:none!important}
+#dash3{height:100%;display:grid;grid-template-columns:minmax(250px,.9fr) minmax(220px,.7fr) minmax(0,1.9fr);gap:14px}
+.d3{min-height:0;min-width:0;display:flex;flex-direction:column;padding:18px;border-radius:24px;background:var(--gt3-surface);border:1px solid var(--line);box-shadow:var(--gt3-edge),var(--gt3-lift);overflow:hidden}
+.d3 h4{margin:0 0 12px;font:600 15px Outfit,"Hind Siliguri",sans-serif;color:var(--lime)}
+.d3-wx{background:linear-gradient(160deg,color-mix(in srgb,var(--a-sky) 20%,transparent),transparent 65%),var(--gt3-surface)}
+.d3-now{display:flex;align-items:center;gap:14px}.d3-t{font:700 clamp(40px,4.4vw,58px)/1 Outfit,sans-serif;letter-spacing:-.03em}
+.d3-now b{display:block;font-size:17px}.d3-now small{color:var(--mute)}
+.d3-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}
+.d3-stats div{padding:10px 12px;border-radius:14px;background:rgba(108,200,232,.09);border:1px solid rgba(108,200,232,.16);display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center}
+.d3-stats i{grid-row:span 2;font-style:normal;font-size:20px}.d3-stats b{font-size:15px;font-variant-numeric:tabular-nums}.d3-stats small{color:var(--mute);font-size:11.5px}
+.d3-hr{display:flex;align-items:flex-end;gap:6px;height:118px;margin-top:auto}
+.d3-hr div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:11px;color:var(--mute)}
+.d3-hr small{color:var(--ink);font-weight:600}.d3-hr em{font-style:normal;color:var(--a-sky);font-size:10.5px}
+.d3-hr i{display:block;width:70%;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--a-sun),color-mix(in srgb,var(--a-sun) 25%,transparent))}
+.d3-tip{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(163,242,10,.08);font-size:13px;line-height:1.5}
+.d3-sq{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:10px}
+.d3-sq a{aspect-ratio:1/1;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;text-align:center;border-radius:18px;text-decoration:none;color:var(--ink);background:rgba(163,242,10,.06);border:1px solid rgba(163,242,10,.16);font-size:12.5px;line-height:1.25;transition:transform .25s var(--gt3-ease),border-color .2s,background .2s}
+.d3-sq a i{font-style:normal;font-size:24px;color:var(--lime)}
+.d3-sq a:hover{transform:translateY(-3px);border-color:var(--lime);background:rgba(163,242,10,.14)}
+.d3-main{padding:14px}
+.d3-tabs{flex:0 0 auto}.d3-tabs .gt-sensor-controlbar{padding:10px 12px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.d3-tabs .gt-sensor-main-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0;background:none}
+.d3-tabs .gt-sensor-main-tabs .gt-sensor-tab{min-height:0;padding:8px 12px;font-size:13px;border-radius:12px}
+.d3-tabs .gt-sensor-main-tabs .gt-sensor-tab.active{background:linear-gradient(180deg,#b6ff2a,#8fdc00);color:#10200a;font-weight:700;border-color:transparent}
+.d3-tabs .gt-source-switch-wrap small,.d3-tabs .gt-sentinel-kicker{display:none}.d3-tabs .gt-source-switch-wrap strong{font-size:13px}
+.d3-body{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.d3-body .sec-head,.d3-body .gt-sensor-module>.gt-sentinel-kicker{display:none}
+.d3-body .gt-sensor-module,.d3-body #irrigation{padding:0;margin:0}
+.d3-body .ig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
+.d3-body .ig>.card{grid-column:auto!important;margin:0}.d3-body .ig>.i-c,.d3-body .ig>.i-h{grid-column:1/-1!important}
+.d3-body #i-top{margin-bottom:12px}
+.d3-body #gtSensorDash .sd-top,.d3-body #gtSensorDash .sd-top:nth-child(n+5):nth-child(-n+7){grid-column:span 6;min-height:110px}
+.d3-body #gtSensorDash .sd-wide,.d3-body #gtSensorDash .sd-side{grid-column:1/-1}
+.d3-mk{display:grid;grid-template-columns:1fr 1fr;gap:16px}.d3-mk h5{margin:0 0 8px;font:600 14px Outfit,"Hind Siliguri",sans-serif;color:var(--lime)}
+.d3-mk ul{list-style:none;margin:0;padding:0}.d3-mk li{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px dashed rgba(163,242,10,.15);font-size:14px;line-height:1.5}
+.d3-mk li b{color:var(--a-sun);font-variant-numeric:tabular-nums}.d3-mk small{color:var(--mute)}.d3-mk a{color:var(--ink);text-decoration:none}.d3-mk a:hover{color:var(--lime)}
+@media(max-width:1100px){#dash3{grid-template-columns:1fr 1fr}.d3-main{grid-column:1/-1;min-height:70vh}}
+@media(max-width:820px){html:has(#sentinel-monitor.active),html:has(#sentinel-monitor.active) body{overflow:auto}#sentinel-monitor.dash3on{height:auto;overflow:visible;padding-bottom:90px}#dash3{height:auto;grid-template-columns:1fr}.d3-mk{grid-template-columns:1fr}.d3-body .ig{grid-template-columns:1fr!important}}
+
+/* ===== Layout v2: pump & tools top-left, sections top-right, weather strip along the bottom ===== */
+#dash3{grid-template-columns:minmax(0,1.85fr) minmax(250px,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"main sec" "wx wx"}
+.d3-main{grid-area:main;grid-column:auto}.d3-sec{grid-area:sec}.d3-wx{grid-area:wx}
+.d3-wx{flex-direction:row;align-items:center;gap:22px;padding:14px 20px;min-height:0;background:linear-gradient(90deg,color-mix(in srgb,var(--a-sky) 20%,transparent),transparent 60%),var(--gt3-surface)}
+.d3-wx h4{display:none}
+.d3-wx .d3-now{flex:0 0 auto}.d3-wx .d3-t{font-size:clamp(36px,3.6vw,48px)}
+.d3-wx .d3-stats{flex:1.4;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.d3-wx .d3-stats div{padding:6px 10px}.d3-wx .d3-stats b{font-size:14px}
+.d3-wx .d3-hr{flex:1.3;min-width:0;height:96px;margin:0}
+.d3-wx .d3-tip{flex:1;min-width:0;margin:0;font-size:12.5px}
+@media(max-width:1250px){.d3-wx .d3-tip{display:none}}
+@media(max-width:1100px){#dash3{grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);grid-template-areas:"main sec" "wx wx"}.d3-main{min-height:0}.d3-wx .d3-hr{display:none}}
+@media(max-width:820px){#dash3{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"main" "sec" "wx"}.d3-main{min-height:75vh}.d3-wx{flex-wrap:wrap}.d3-wx .d3-hr{display:flex;flex:1 1 100%}}
+
+/* ===== Dashboard (Overview): live strip above the section cards ===== */
+.dl-wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin:0 0 18px}
+.dl-card{padding:20px 22px;border-radius:22px;background:var(--gt3-surface);border:1px solid var(--line);box-shadow:var(--gt3-edge),var(--gt3-lift);min-width:0}
+.dl-card h4{margin:0 0 12px;font:600 15px Outfit,"Hind Siliguri",sans-serif;color:var(--lime)}
+.dl-wx{background:linear-gradient(135deg,color-mix(in srgb,var(--a-sky) 20%,transparent),transparent 60%),var(--gt3-surface)}
+.dl-row{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.dl-now span{display:block;font:700 clamp(40px,4.6vw,60px)/1 Outfit,sans-serif;letter-spacing:-.03em}.dl-now b{display:block;font-size:17px;margin-top:4px}.dl-now small{color:var(--mute)}
+.dl-stats{flex:1;min-width:240px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dl-stats div{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:9px 12px;border-radius:14px;background:rgba(108,200,232,.09);border:1px solid rgba(108,200,232,.16)}
+.dl-stats i{grid-row:span 2;font-style:normal;font-size:20px}.dl-stats b{font-variant-numeric:tabular-nums}.dl-stats small{color:var(--mute);font-size:11.5px}
+.dl-hr{display:flex;gap:6px;height:92px;margin-top:16px}
+.dl-hr div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:11px;color:var(--mute)}
+.dl-hr small{color:var(--ink);font-weight:600}.dl-hr em{font-style:normal;color:var(--a-sky);font-size:10.5px}
+.dl-hr i{display:block;width:70%;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--a-sun),color-mix(in srgb,var(--a-sun) 25%,transparent))}
+.dl-tip{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(163,242,10,.08);font-size:13px;line-height:1.5}
+.dl-pr ul{list-style:none;margin:0;padding:0}.dl-pr li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(163,242,10,.16);font-size:15px}
+.dl-pr li b{color:var(--a-sun);font-variant-numeric:tabular-nums}.dl-pr li small{font-weight:400;color:var(--mute)}.dl-sub{color:var(--mute)}
+.dl-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12.5px}.dl-foot small{color:var(--mute)}.dl-foot a{color:var(--lime);text-decoration:none;font-weight:600}
+@media(max-width:900px){.dl-wrap{grid-template-columns:1fr}}
+
+/* ===== "সেন্সর ও সেচ" section = the tabbed workspace (pump, sensors, energy plan, prices & news) ===== */
+#dash3{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"main"!important}
+.d3-main{padding:16px}
+.d3-tabs .gt-source-switch-wrap{padding:0}
+.d3-body #i-top a,.d3-body #i-top a:visited{color:var(--lime)}
+.d3-body .ig{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))!important}
+.d3-body .ig>.i-g,.d3-body .ig>.i-p{grid-column:auto!important}
+
+/* Dashboard strip v2: two full-width boxes (weather, MOA crop prices) divided by a horizontal line */
+.dl-wrap{grid-template-columns:minmax(0,1fr);gap:0}
+.dl-wx .dl-row{flex-wrap:nowrap}.dl-wx .dl-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dl-wx .dl-hr{margin-top:14px}
+.dl-sep{display:flex;align-items:center;gap:14px;margin:16px 4px;color:var(--mute);font-size:12.5px}
+.dl-sep:before,.dl-sep:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(163,242,10,.45),transparent)}
+.dl-pr ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.dl-pr li{border:1px solid rgba(163,242,10,.16);border-bottom:1px solid rgba(163,242,10,.16);border-radius:14px;padding:12px 14px;background:rgba(163,242,10,.05)}
+.dl-pr li span{font-weight:600}.dl-pr li b{font-size:17px}
+.dl-pr .dl-foot{margin-top:14px}
+@media(max-width:900px){.dl-wx .dl-row{flex-wrap:wrap}.dl-wx .dl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dl-wrap{margin-bottom:6px}}
+
+/* Dashboard strip v3: weather and crop price on the same line; price shows one crop at a time */
+.dl-wrap{grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr)!important;gap:16px!important;align-items:stretch}
+.dl-sep{display:none}
+.dl-wx .dl-row{flex-wrap:wrap}.dl-wx .dl-stats{grid-template-columns:repeat(2,minmax(0,1fr));min-width:220px}
+.dl-pr{display:flex;flex-direction:column}
+.dl-rot{flex:1;display:flex;align-items:center;justify-content:center;min-height:150px}
+.dl-slide{text-align:center;transition:opacity .45s ease,transform .45s ease}
+.dl-slide.out{opacity:0;transform:translateY(-8px)}
+.dl-crop{display:block;font:600 clamp(20px,2.2vw,26px)/1.2 Outfit,"Hind Siliguri",sans-serif}
+.dl-price{margin:6px 0;font:700 clamp(40px,4.6vw,58px)/1.05 Outfit,sans-serif;color:var(--a-sun);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dl-price small{font:500 15px Outfit,sans-serif;color:var(--mute);letter-spacing:0}
+.dl-m{color:var(--mute);font-size:12.5px}
+.dl-dots{display:flex;justify-content:center;gap:5px;margin-top:6px}
+.dl-dots i{width:6px;height:6px;border-radius:50%;background:rgba(163,242,10,.2);transition:background .3s,transform .3s}
+.dl-dots i.on{background:var(--lime);transform:scale(1.35)}
+@media(max-width:900px){.dl-wrap{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){.dl-slide{transition:none}}

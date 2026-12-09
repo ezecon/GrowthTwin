@@ -1,0 +1,7 @@
+# Optional computer-vision stack. EasyOCR includes PyTorch and may download
+# model weights on first use; install during image build, not on first farmer scan.
+easyocr>=1.7.2,<2
+Pillow>=10.0,<13
+opencv-python-headless>=4.10,<5
+# Optional barcode decoding; QR decoding is provided by OpenCV.
+pyzbar>=0.1.9,<1
