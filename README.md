@@ -101,4 +101,4 @@ Some test modules import the full app and therefore require every package in `re
 
 - `PROJECT_CHANGES.md` describes the latest UI/API changes.
 - `docs/communications/` contains the farmer and operator communication setup guides.
-- `archive/` contains the retired AgriTrust source/data and old inbound-SMS/TextBee implementation for recovery only; none of these are active GrowthTwin routes.
+- `archive/` contains the retired AgriTrust source/data and old inbound-SMS/TextBee implementation for recovery only; none of these are active GrowthTwin route. 
