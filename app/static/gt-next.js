@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded',init);window.addEventListener('load
 const $=id=>document.getElementById(id),L=(b,e)=>document.documentElement.lang!=='en'?b:e;
 const W={0:['☀️','পরিষ্কার','Clear'],1:['🌤','প্রায় পরিষ্কার','Mostly clear'],2:['⛅','আংশিক মেঘ','Partly cloudy'],3:['☁️','মেঘলা','Overcast'],45:['🌫','কুয়াশা','Fog'],51:['🌦','গুঁড়ি বৃষ্টি','Drizzle'],61:['🌧','বৃষ্টি','Rain'],65:['⛈','ভারী বৃষ্টি','Heavy rain'],80:['🌦','বৃষ্টির ঝাপটা','Showers'],95:['⛈','বজ্রসহ বৃষ্টি','Thunderstorm']};
 const wx=c=>W[c]||W[Object.keys(W).filter(k=>k<=c).pop()]||W[0];
-const SQ=[['#s1','🌱','চাষের পরামর্শ','Crop advice'],['#s2','◈','প্লট টুইন','Plot Twin'],['#fair-market','৳','ফেয়ার মার্কেট','FairMarket'],['#ai-assistant','✦','AI সহকারী','AI Assistant'],['#s3','☏','WhatsApp / SMS','WhatsApp / SMS'],['#s4','♧','কৃষকের ভরসা','Farmer outcomes'],['#x','♙','বিশেষজ্ঞ','Experts'],['#overview','▦','সব সেবা','All services'],['#top','⌂','হোম','Home']];
+const SQ=[['#s1','🌱','চাষের পরামর্শ','Crop advice'],['#s2','◈','প্লট টুইন','Plot Twin'],['#fair-market','৳','ফেয়ার মার্কেট','FairMarket'],['#s3','☏','WhatsApp / SMS','WhatsApp / SMS'],['#s4','♧','কৃষকের ভরসা','Farmer outcomes'],['#x','♙','বিশেষজ্ঞ','Experts'],['#overview','▦','সব সেবা','All services'],['#top','⌂','হোম','Home']];
 function shell(){
   const root=$('sentinel-monitor');if(!root||$('dash3'))return;
   const bar=root.querySelector('.gt-sensor-controlbar');if(!bar)return;

@@ -71,7 +71,7 @@ See `.env.example` and `docs/communications/` for the communication-provider set
 - `use_rag` (`true` / `false`)
 - `image` (optional JPEG / PNG / WebP, maximum 5 MB)
 
-When RAG is enabled and Supabase `match_rag_chunks` is configured, relevant agriculture references are added to the model context. The answer includes the references retrieved for that request. If Groq is not configured, text-only requests can use the existing xAI client; image requests require Groq and a vision-capable model.
+When RAG is enabled and Supabase `match_rag_chunks` is configured, relevant agriculture references and the bundled GrowthTwin Project Knowledge Base are added to the model context. The project knowledge corpus is automatically indexed into `rag_chunks` on the first RAG request (requires the existing Supabase table and embedding dependencies). The assistant also reads only the authenticated farmer’s own plots, harvest records and sensor readings, plus public `prices` / `fair_prices` rows when those tables exist. The answer includes the references retrieved for that request. If Groq is not configured, text-only requests can use the existing xAI client; image requests require Groq and a vision-capable model.
 
 ### WhatsApp linking
 
@@ -101,4 +101,4 @@ Some test modules import the full app and therefore require every package in `re
 
 - `PROJECT_CHANGES.md` describes the latest UI/API changes.
 - `docs/communications/` contains the farmer and operator communication setup guides.
-- `archive/` contains the retired AgriTrust source/data and old inbound-SMS/TextBee implementation for recovery only; none of these are active GrowthTwin route. 
+- `archive/` contains the retired AgriTrust source/data and old inbound-SMS/TextBee implementation for recovery only; none of these are active GrowthTwin routes.

@@ -16,7 +16,6 @@
     { id: 'overview', page: '/', ic: 'pulse', bn: 'ড্যাশবোর্ড', en: 'Dashboard' },
     { id: 'sentinel-monitor', page: '/', ic: 'drop', bn: 'সেন্সর ও সেচ', en: 'Sensors & Irrigation' },
     { id: 's1', page: '/', ic: 'bulb', bn: 'চাষের পরামর্শ', en: 'Crop advice' },
-    { id: 'ai-assistant', page: '/', ic: 'sparkles', bn: 'AI Assistant', en: 'AI Assistant' },
     { id: 's2', page: '/', ic: 'cube', bn: 'প্লট টুইন', en: 'Plot twin' },
     { id: 'fair-market', page: '/', ic: 'chart', bn: 'ফেয়ার মার্কেট', en: 'Fair Market' },
     { id: 's3', page: '/', ic: 'chat', bn: 'WhatsApp / SMS', en: 'WhatsApp / SMS' },

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, R
 from ..core.auth import User, current_user
 from ..core.config import get_settings
 from ..services import rag, llm
+from ..services.ai_project_context import build_farmer_context
 from .auth import _limit
 
 log=logging.getLogger("growthtwin.ai")
@@ -34,14 +35,18 @@ async def chat(request: Request, prompt: str = Form("", max_length=4000), use_ra
             pass
     if len(image_bytes) > MAX_IMAGE:
         raise HTTPException(413, "ছবির সর্বোচ্চ আকার ৫ MB।")
-    evidence = await rag.retrieve(prompt, k=4) if use_rag and prompt else []
+    evidence = await rag.retrieve(prompt, k=6) if use_rag and prompt else []
     context = "\n".join(f"[{x['source']}, page {x.get('page')}] {x['snippet']}" for x in evidence)
-    system = ("You are GrowthTwin's bilingual agriculture and general-purpose assistant. "
+    project_context = await build_farmer_context(user)
+    system = ("You are GrowthTwin's bilingual agriculture and general-purpose assistant and know the GrowthTwin product documentation. "
               "Answer the user's question in the language they use. Be accurate, concise and transparent. "
               "For agricultural diagnosis from an image, describe visible symptoms, give possible causes rather than certainty, "
               "ask for crop/location/age if needed, and recommend local expert confirmation for pesticide dosage. "
-              "Never invent facts or claim an image proves a disease. " +
-              ("Use the following retrieved agricultural references when relevant; distinguish evidence from general reasoning:\n" + context if context else ""))
+              "Never invent facts or claim an image proves a disease. "
+              "Use project documentation and live Supabase facts when relevant. Clearly distinguish platform documentation, this authenticated farmer's own records, public market data, and general knowledge. "
+              "Only use the private records included below; never infer or reveal another user's data. Preserve real versus simulation labels and dates. If a table is unavailable or empty, say so instead of guessing. " +
+              ("\nRETRIEVED GROW THTWIN / AGRICULTURE RAG REFERENCES:\n" + context if context else "\nNo matching Supabase RAG references were retrieved for this query.") +
+              "\nLIVE SUPABASE CONTEXT FOR THE AUTHENTICATED USER:\n" + project_context)
     user_content = [{"type":"text", "text":prompt or "ছবিটি দেখে কী বোঝা যাচ্ছে?"}]
     if image_bytes:
         b64=base64.b64encode(image_bytes).decode("ascii")
